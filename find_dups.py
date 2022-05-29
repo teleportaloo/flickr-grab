@@ -11,13 +11,17 @@ from pacer import pace_now
 import sys
 from nested_json import get_dict_from_nested_json
 
-def main():
-    env = get_dict_from_nested_json(sys.argv[1], "env")
-    
+def find_dups_with_flickr(env):
     flickr = flickrapi.FlickrAPI(env['FLICKR_KEY'], env['FLICKR_SECRET'], cache=True)
     flickr.cache = flickrapi.SimpleCache(timeout=800, max_entries=500)
     authenticate(flickr)
-    find_dups(flickr, env);
+    return find_dups(flickr, env);
+
+
+def main():
+    env = get_dict_from_nested_json(sys.argv[1], "env")
+    return find_dups_with_flickr(env)
+    
 
 def find_dups(flickr, env):
     local_path = env['PATH'] 
