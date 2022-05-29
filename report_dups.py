@@ -5,12 +5,10 @@ from ifttt import ifttt
 from download_flickr_set import authenticate
 import flickrapi
 import sys
-import json
+from nested_json import get_dict_from_nested_json
 
 def main():
-    json_file = open(sys.argv[1])
-    config = json.load(json_file)
-    env = config["env"]
+    env = get_dict_from_nested_json(sys.argv[1], 'env')
 
     flickr = flickrapi.FlickrAPI(env['FLICKR_KEY'], env['FLICKR_SECRET'],     cache=True)
     flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)

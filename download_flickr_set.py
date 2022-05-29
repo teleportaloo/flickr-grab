@@ -1,8 +1,8 @@
 #!/usr/bin/python3 
 # Parameters:
 #      folder
-#      key (either set_id, gallery_id or tags) 
-#      gallery|set|tag
+#      key (either set_id, gallery_id, tags or user_id) 
+#      gallery|set|tag|faves
 #      text_col color
 #      box_col color
 # First time this is run it will need to authorise with Flickr
@@ -10,7 +10,6 @@
 # download_flickr_set myset 67627627616 set
 # download_flickr_set snowtag snow tag 
 
-# To be nice to flickr we wait between calls - this is the min time between calls
 # It will delete pictures not found in the set or gallery
 
 import flickrapi
@@ -30,7 +29,6 @@ from enum import Enum
 from pacer import pace_now
 
 local_env = None 
-
 
 class WalkerType(Enum):
     SET = 0
@@ -109,7 +107,6 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     foundH = 0
     scaled = 0
 
-
     SW = local_env['WIDTH']
     SH = local_env['HEIGHT']
 
@@ -151,7 +148,6 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     print (" ---> Downloading %s %s" % (url, title)) 
     u = urllib.request.urlretrieve(url, temp_file)
 
-
     # Scale the image to be the perfect size
     if scale != 1:
         img = Image.open(temp_file)
@@ -174,7 +170,7 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
         else:
             year = ""
 
-    # Get owner from a gallery
+    # Get owner from a gallery or faves
     try:
         ownerName = photo.attrib['ownername']
         ownerName = ownerName + " - "

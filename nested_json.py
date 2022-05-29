@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 
 # Gets JSON data that may be in nested files.
-# Thy are nested to allow secrets to be in a different file
+# They are nested to allow secrets to be in a different file
+# An endless loop could occur... this is very simple
 
 # import os
 import sys

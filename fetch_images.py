@@ -1,4 +1,6 @@
 #!/usr/bin/python3
+# Downloads each album then searches for duplicates, giving the URLs for the dups
+# for you to fix.
 from download_flickr_set import flickr_download
 from download_flickr_set import WalkerType
 from download_flickr_set import authenticate
@@ -15,7 +17,6 @@ albums = get_dict_from_nested_json(sys.argv[1],'albums')
 flickr = flickrapi.FlickrAPI(env["FLICKR_KEY"], env["FLICKR_SECRET"], cache=True)
 flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)
 authenticate(flickr)
-
 
 for i in albums:
     print("===== " + i['name'])
