@@ -82,10 +82,23 @@ def truncate_text(text, font, width):
         w,h = font.getsize(truncated + elipsis)
     return truncated + elipsis
 
-def updated_since_download(flickr, path, photo):
-    last_update = float(photo.attrib['lastupdate'])
+def updated_since_download(path, photo):
+    update_time = float(photo.attrib['lastupdate'])
     file_update = os.path.getmtime(path)
-    return file_update < last_update
+    return file_update < update_time 
+    # return update_time_on_file(path, update_time)
+
+def update_time_on_file(path, update_time):
+    file_update = os.path.getmtime(path)
+
+    if file_update > update_time:
+        stinfo = os.stat (path)
+        os.utime(path, (stinfo.st_atime, update_time))
+        return False
+    elif file_update == update_time:
+        return False
+
+    return True
 
 def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
@@ -200,6 +213,9 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     canvas.text((M, y_pos), text, fill = text_col, font = font)
     img.save(temp_file)
 
+    last_update = float(photo.attrib['lastupdate'])
+    update_time_on_file(temp_file, last_update);
+
     # print("renaming %s %s" % (temp_file, path))
     os.rename(temp_file, path)
 
@@ -267,7 +283,7 @@ def flickr_download(flickr, env, subfolder, key, walker_type, text_col, box_col)
 
         try:
             image_file = open(path, 'r')
-            if updated_since_download(flickr, path, photo):
+            if updated_since_download(path, photo):
                 print(" ---> %s updated" % path)
                 scaled += download_photo_scale(flickr, path, folder, photo, 
                         text_col, box_col)
