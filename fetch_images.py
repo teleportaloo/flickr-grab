@@ -11,16 +11,21 @@ import flickrapi
 import sys
 from nested_json import get_dict_from_nested_json
 
-env    = get_dict_from_nested_json(sys.argv[1],'env')
-albums = get_dict_from_nested_json(sys.argv[1],'albums')
+flickr_keys  = get_dict_from_nested_json(sys.argv[1],'flickr_keys')
+albums       = get_dict_from_nested_json(sys.argv[1],'albums')
+ifttt_hook   = get_dict_from_nested_json(sys.argv[1],'ifttt')
+env          = get_dict_from_nested_json(sys.argv[1],'env')
 
-flickr = flickrapi.FlickrAPI(env["FLICKR_KEY"], env["FLICKR_SECRET"], cache=True)
+flickr = flickrapi.FlickrAPI(
+        flickr_keys["FLICKR_KEY"], 
+        flickr_keys["FLICKR_SECRET"], 
+        cache=True)
 flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)
 authenticate(flickr)
 
 for i in albums:
     print("===== " + i['name'])
-    ifttt(env["WEBHOOK"], *flickr_download(flickr, env, i['folder'], i['key'], get_walker_type(i['type']),  i['fg'], i['bg']))
+    ifttt(ifttt_hook["WEBHOOK"], *flickr_download(flickr, env, i['folder'], i['key'], get_walker_type(i['type']),  i['fg'], i['bg']))
 
 duplicates = find_dups(flickr, env)
-ifttt(env["WEBHOOK"], duplicates > 0, {"duplicates": duplicates})
+ifttt(ifttt_hook["WEBHOOK"], duplicates > 0, {"duplicates": duplicates})
