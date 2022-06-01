@@ -18,13 +18,18 @@ def find_dups_with_flickr(flickr_keys, env):
             cache=True)
     flickr.cache = flickrapi.SimpleCache(timeout=800, max_entries=500)
     authenticate(flickr)
-    return find_dups(flickr, env);
+    return find_dups(flickr, env)
 
 
 def main():
     flickr_keys = get_dict_from_nested_json(sys.argv[1], "flickr_keys")
     env         = get_dict_from_nested_json(sys.argv[1], "env")
     return find_dups_with_flickr(flickr_keys, env)
+
+def find_dups_with_response(flickr, env):
+    found = find_dups(flickr, env)
+    data = { "duplicates" : found }
+    return (found > 0), data 
     
 
 def find_dups(flickr, env):
@@ -32,7 +37,7 @@ def find_dups(flickr, env):
     folders = os.listdir(local_path)
     set_of_dups= set() 
     check_folder = folders.pop(0)
-    print("Checking for duplicates");
+    print("Checking for duplicates")
     while len(folders) > 0:
         print("Checking folder " + check_folder)
         folder_path = local_path + check_folder
@@ -57,7 +62,7 @@ def find_dups(flickr, env):
         print("Final list of duplicates:")
         for item in set_of_dups:
             split = item.split('_')
-            pace_now(False);
+            pace_now(False)
             info = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
             photo = next(iter(info.findall('photo')))
             urls = next(iter(photo.findall('urls')))

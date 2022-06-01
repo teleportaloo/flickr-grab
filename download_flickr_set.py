@@ -20,7 +20,7 @@ import os
 import re 
 import sys
 import string
-import time;
+import time
 from PIL import Image
 from PIL import ImageDraw
 from PIL import ImageFont
@@ -214,7 +214,7 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     img.save(temp_file)
 
     last_update = float(photo.attrib['lastupdate'])
-    update_time_on_file(temp_file, last_update);
+    update_time_on_file(temp_file, last_update)
 
     # print("renaming %s %s" % (temp_file, path))
     os.rename(temp_file, path)
@@ -273,7 +273,7 @@ def flickr_download(flickr, env, subfolder, key, walker_type, text_col, box_col)
 
     # Enumerate set and download
 
-    pace_now(True);
+    pace_now(True)
     walker = get_walker(walker_type, flickr, key)
     
     for photo in walker:
