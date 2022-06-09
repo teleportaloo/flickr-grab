@@ -11,15 +11,26 @@ import json
 NEXT = "next"
 
 def get_dict_from_nested_json(path, key):
+    # print("trying " + path + " for key " + key)
     if path == None:
         return None
 
     json_file = open(path)
     json_data = json.load(json_file)
+    result = None
     try:
         result = json_data[key]
     except:
-        next_file = json_data[NEXT]
-        return get_dict_from_nested_json(next_file, key)
-    
+        try:
+            next_file = json_data[NEXT]
+            if isinstance(next_file, str):
+                return get_dict_from_nested_json(next_file, key)
+            elif isinstance(next_file, list):
+                for i in next_file:
+                    result = get_dict_from_nested_json(i, key)
+                    if result != None:
+                        return result
+        except:
+            return None
+                 
     return result
