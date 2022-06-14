@@ -28,6 +28,10 @@ from PIL import ImageOps
 from enum import Enum
 from pacer import pace_now
 
+EXTRAS              = "last_update,date_taken"
+EXTRAS_WITH_OWNER   = "last_update,date_taken,owner_name"
+PER_PAGE            = 500
+
 local_env = None 
 
 class WalkerType(Enum):
@@ -52,18 +56,18 @@ def get_walker(walker_type, flickr, key):
     if walker_type == WalkerType.GALLERY:
         walker = flickr.data_walker(flickr.galleries_getPhotos, 
                 gallery_id=key, 
-                per_page=500, 
-                extras="last_update,date_taken,owner_name")
+                per_page=PER_PAGE, 
+                extras=EXTRAS_WITH_OWNER)
     elif walker_type == WalkerType.SET:
         walker = flickr.walk_set(key, 
-                per_page=500, 
-                extras="last_update,date_taken")
+                per_page=PER_PAGE, 
+                extras=EXTRAS)
     elif walker_type == WalkerType.TAG:
         walker = flickr.walk(user_id = 'me', tags = key, 
-                per_page=500, extras="last_update,date_taken")
+                per_page=PER_PAGE, extras=EXTRAS)
     elif walker_type == WalkerType.FAVES:
         walker = flickr.data_walker(flickr.favorites_getList, user_id = key,  
-                per_page=500, extras="last_update,date_taken,owner_name")
+                per_page=PER_PAGE, extras=EXTRAS_WITH_OWNER)
     return walker
 
 def truncate_text(text, font, width):
