@@ -302,8 +302,6 @@ def flickr_download(flickr, env, subfolder, key, walker_type, text_col, box_col)
             downloaded += 1
 
     print("***** total count " + str(count))
-    if count > 499:
-        print("***** WARNING - only first 500 pictures are downloaded")
 
     if count == 0:
         print("***** WARNING - a set of size zero is not supposed to happen")
@@ -312,16 +310,15 @@ def flickr_download(flickr, env, subfolder, key, walker_type, text_col, box_col)
     filelist = os.listdir(folder)
     if count < len(filelist) and count != 0: 
         print (" ---> Removing photos")
-        for f in filelist:
+        walker = get_walker(walker_type, flickr, key)
+        pics_in_set = set()
+        for pic in walker:
             # this will get a cached walker
-            walker = get_walker(walker_type, flickr, key)
-            for pic in walker:
-                url, filename = make_url(pic.attrib)
-                matchObj = re.match(f, filename)
-                if matchObj:
-                    # print (" ---> Found %s, matched %s" %(f,filename))
-                    break
-            else:
+            url, filename = make_url(pic.attrib)
+            pics_in_set.add(filename)
+
+        for f in filelist:
+            if not (f in pics_in_set):
                 print (" ---> Deleting %s" %f)
                 os.remove(folder + "/%s" %f)
                 deleted += 1
