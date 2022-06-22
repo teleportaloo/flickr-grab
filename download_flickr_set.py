@@ -310,10 +310,10 @@ def flickr_download(flickr, env, subfolder, key, walker_type, text_col, box_col)
     filelist = os.listdir(folder)
     if count < len(filelist) and count != 0: 
         print (" ---> Removing photos")
+        # this will get a cached walker
         walker = get_walker(walker_type, flickr, key)
         pics_in_set = set()
         for pic in walker:
-            # this will get a cached walker
             url, filename = make_url(pic.attrib)
             pics_in_set.add(filename)
 
