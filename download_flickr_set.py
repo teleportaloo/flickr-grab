@@ -33,6 +33,7 @@ EXTRAS_WITH_OWNER   = "last_update,date_taken,owner_name"
 PER_PAGE            = 500
 
 local_env = None 
+unwanted_sizes = { "Original", "Square", "Large Square", "Thumbnail" }
 
 class WalkerType(Enum):
     SET = 0
@@ -104,6 +105,10 @@ def update_time_on_file(path, update_time):
 
     return True
 
+def size_log(str):
+    # print(str)
+    return
+
 def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
     # bigger than the screen but not too big
@@ -127,28 +132,38 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
     SW = local_env['WIDTH']
     SH = local_env['HEIGHT']
 
+
     for sizes in top:
         for size in sizes:
             h = int(size.attrib['height'])
             w = int(size.attrib['width'])
             label = size.attrib['label'] 
+            size_log(label)
             use = False
 
             # print(size.attrib)
             # The original may not be rotatated
-            if label == "Original":
+            if label in unwanted_sizes:
+                size_log("... nope")
                 use = False
             elif foundSize == None:
-               use = True
+                size_log("... use default")  
+                use = True
             elif (w > foundW and w <= SW) or (h > foundH and h <= SH):
+                # Note:  foundW < SW or foundH < SH also 
+                size_log("... use bigger but not bigger than screen")  
                 use = True
             elif (w < foundW and w >  SW) or (h < foundH and h >= SH):
-               use = True
+                # Note:  foundW > SW or foundH > SH also 
+                size_log("... use smaller but bigger than screen")  
+                use = True
             elif (w > SW and foundW < SW) or (h > SH and foundH < SH):
-               use = True
+                # Note:  w < foundW or h < foundH also 
+                size_log("... use as current size smaller than screen")  
+                use = True
 
             if use:
-                # print("**** USING")
+                size_log("... %d %d to %d %d" % (foundW, foundH, w, h))
                 foundSize = size
                 foundLabel = label
                 foundW = w
