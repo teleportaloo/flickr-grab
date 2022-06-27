@@ -89,7 +89,7 @@ def truncate_text(text, font, width):
 def updated_since_download(path, photo):
     update_time = float(photo.attrib['lastupdate'])
     file_update = os.path.getmtime(path)
-    return file_update < update_time 
+    return (file_update < update_time) and (update_time - file_update) > 5 
     # return update_time_on_file(path, update_time)
 
 def update_time_on_file(path, update_time):
