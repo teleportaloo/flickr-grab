@@ -5,8 +5,8 @@
 
 import flickrapi
 import os
-from download_flickr_set import authenticate
-from download_flickr_set import dump
+from down_sync_flickr_set import authenticate
+from down_sync_flickr_set import dump
 from pacer import pace_now
 import sys
 from nested_json import get_dict_from_nested_json
