@@ -281,6 +281,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
     downloaded = 0
     updated = 0
     scaled = 0
+    corrupted = 0
     update = False
 
     folder = local_env['PATH'] + subfolder 
@@ -320,9 +321,10 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
                         text_col, box_col)
                     update = True
                     downloaded += 1
-                    updated += 1
+                    corrupted += 1
 
         except OSError:
+            print(" ---> %s new" % path)
             scaled += download_photo_scale(flickr, path, folder, photo, 
                     text_col, box_col)
             update = True
@@ -357,6 +359,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
             "deleted"       : deleted, 
             "updated"       : updated, 
             "downloaded"    : downloaded, 
+            "corrupted"     : corrupted, 
             "scaled"        : scaled }  
 
     return update, data
