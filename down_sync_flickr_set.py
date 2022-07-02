@@ -310,7 +310,18 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
                 update = True
                 downloaded += 1
                 updated += 1
-            
+            else:
+                try:
+                    im = Image.open(path)
+                    im.verify()
+                except Exception:
+                    print(" ---> %s corrupted" % path)
+                    scaled += download_photo_scale(flickr, path, folder, photo, 
+                        text_col, box_col)
+                    update = True
+                    downloaded += 1
+                    updated += 1
+
         except OSError:
             scaled += download_photo_scale(flickr, path, folder, photo, 
                     text_col, box_col)
