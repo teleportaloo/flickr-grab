@@ -31,6 +31,7 @@ from pacer import pace_now
 EXTRAS              = "tags,last_update,date_taken"
 EXTRAS_WITH_OWNER   = "tags,last_update,date_taken,owner_name"
 PER_PAGE            = 500
+MEDIA               = "photos"
 
 local_env = None 
 unwanted_sizes = { "Original", "Square", "Large Square", "Thumbnail" }
@@ -58,6 +59,7 @@ def get_walker(walker_type, flickr, key):
         walker = flickr.data_walker(flickr.galleries_getPhotos, 
                 gallery_id=key, 
                 per_page=PER_PAGE, 
+                media=MEDIA,
                 extras=EXTRAS_WITH_OWNER)
     elif walker_type == WalkerType.SET:
         walker = flickr.walk_set(key, 
@@ -67,11 +69,13 @@ def get_walker(walker_type, flickr, key):
         walker = flickr.walk(user_id = 'me', 
                 tags = key, 
                 per_page=PER_PAGE, 
+                media=MEDIA,
                 extras=EXTRAS)
     elif walker_type == WalkerType.FAVES:
         walker = flickr.data_walker(flickr.favorites_getList, 
                 user_id = key,  
                 per_page=PER_PAGE, 
+                media=MEDIA,
                 extras=EXTRAS_WITH_OWNER)
     return walker
 
@@ -287,19 +291,19 @@ def show_urls(flickr, urls):
         url = next(iter(urls.findall('url')))
         print(url.text)
 
-def verify_photo(found, photo):
+def validate_photo(validation_failed, photo):
     attrib = photo.attrib
     fileName = attrib['filename']
     if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
-        found.add(fileName)
+        validation_failed.add(fileName)
     if attrib['title'] == "":
-        found.add(fileName)
+        validation_failed.add(fileName)
     if "jpg" in attrib['title']:
-        found.add(fileName)
+        validation_failed.add(fileName)
     if "IMG" in attrib['title']:
-        found.add(fileName)
+        validation_failed.add(fileName)
     if "_" in attrib['title']:
-        found.add(fileName)
+        validation_failed.add(fileName)
 
 def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col):
     global local_env
@@ -314,7 +318,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
 
     folder = local_env['PATH'] + subfolder 
     start_time = time.time()
-    verify_failed = set()
+    validation_failed = set()
 
     print (" ---> Requesting photos... for %s %s %s" % (folder, key, walker_type)) 
 
@@ -330,7 +334,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
         count += 1
         url, filename = make_url(photo.attrib)
         path = folder + '/%s' % filename
-        verify_photo(verify_failed, photo)
+        validate_photo(validation_failed, photo)
 
         try:
             image_file = open(path, 'r')
@@ -362,9 +366,10 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
 
     print("***** total count " + str(count))
 
-    if (len(verify_failed) > 0):
+    if (len(validation_failed) > 0):
         print("!!!!! Some photos need checking:") 
-        show_urls(flickr, verify_failed)
+        show_urls(flickr, validation_failed)
+        update = True
 
     if count == 0:
         print("***** WARNING - a set of size zero is not supposed to happen")
@@ -394,6 +399,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
             "updated"       : updated, 
             "downloaded"    : downloaded, 
             "corrupted"     : corrupted, 
-            "scaled"        : scaled }  
+            "scaled"        : scaled,
+            "needs checking": len(validation_failed) }  
 
     return update, data
