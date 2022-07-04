@@ -289,7 +289,7 @@ def show_urls(flickr, urls):
         photo = next(iter(info.findall('photo')))
         urls = next(iter(photo.findall('urls')))
         url = next(iter(urls.findall('url')))
-        print(url.text)
+        print("      " + url.text)
 
 def validate_photo(validation_failed, photo):
     attrib = photo.attrib

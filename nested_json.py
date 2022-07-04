@@ -17,18 +17,18 @@ def get_dict_from_nested_json(path, key):
     return get_dict_from_nested_json_with_history(path, key, history)
 
 def get_dict_from_nested_json_with_history(path, key, history):
-    print("Searching config " + path + " for key " + key)
+    # print("      Searching config " + path + " for key " + key)
     if path == None:
         return None
 
     fullPath = Path(path).absolute()
     # print("that's " + str(fullPath))
     if len(history) > 10:
-        print("Too many nested JSON files - that doesn't seem right")
+        print("!!!!! Too many nested JSON files - that doesn't seem right")
         return None
 
     if fullPath in history:
-        print("Loop avoidance: " + str(fullPath) + " was already checked")
+        print("!!!!! Loop avoidance: " + str(fullPath) + " was already checked")
         return None
 
     history.add(fullPath)
@@ -40,7 +40,7 @@ def get_dict_from_nested_json_with_history(path, key, history):
     result = None
     try:
         result = json_data[key]
-        print("Read config " + key + " from " + path)
+        print("      Read config " + key + " from " + path)
     except:
         try:
             next_file = json_data[NEXT]

@@ -12,7 +12,7 @@ import sys
 from nested_json import get_dict_from_nested_json
 
 config = sys.argv[1]
-
+print("----- Reading Nested JSON config files")
 flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
 albums       = get_dict_from_nested_json(config,'albums')
 ifttt_hook   = get_dict_from_nested_json(config,'ifttt')

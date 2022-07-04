@@ -38,9 +38,9 @@ def find_dups(flickr, env):
     folders = os.listdir(local_path)
     set_of_dups= set() 
     check_folder = folders.pop(0)
-    print("Checking for duplicates")
+    print("----- Checking for duplicates")
     while len(folders) > 0:
-        print("Checking folder " + check_folder)
+        print("      Checking folder " + check_folder)
         folder_path = local_path + check_folder
         if os.path.isdir(folder_path):
             check_files = os.listdir(folder_path)
@@ -53,14 +53,14 @@ def find_dups(flickr, env):
                         other_folder_files = os.listdir(other_folder_path)
                         for other_file in other_folder_files:
                             if other_file == check_file:
-                                print ("Duplicate: %s in %s and %s" % (check_file, check_folder, other_folder))
+                                print ("!!!!! Duplicate: %s in %s and %s" % (check_file, check_folder, other_folder))
                                 set_of_dups.add(check_file) 
         check_folder = folders.pop(0)
-    print("Already checked " + check_folder)
+    print("      Already checked " + check_folder)
 
     if len(set_of_dups) > 0:
         print()
-        print("Final list of duplicates:")
+        print("***** Final list of duplicates:")
         show_urls(flickr, set_of_dups)
 
     return len(set_of_dups)  
