@@ -28,8 +28,8 @@ from PIL import ImageOps
 from enum import Enum
 from pacer import pace_now
 
-EXTRAS              = "last_update,date_taken"
-EXTRAS_WITH_OWNER   = "last_update,date_taken,owner_name"
+EXTRAS              = "tags,last_update,date_taken"
+EXTRAS_WITH_OWNER   = "tags,last_update,date_taken,owner_name"
 PER_PAGE            = 500
 
 local_env = None 
@@ -64,11 +64,15 @@ def get_walker(walker_type, flickr, key):
                 per_page=PER_PAGE, 
                 extras=EXTRAS)
     elif walker_type == WalkerType.TAG:
-        walker = flickr.walk(user_id = 'me', tags = key, 
-                per_page=PER_PAGE, extras=EXTRAS)
+        walker = flickr.walk(user_id = 'me', 
+                tags = key, 
+                per_page=PER_PAGE, 
+                extras=EXTRAS)
     elif walker_type == WalkerType.FAVES:
-        walker = flickr.data_walker(flickr.favorites_getList, user_id = key,  
-                per_page=PER_PAGE, extras=EXTRAS_WITH_OWNER)
+        walker = flickr.data_walker(flickr.favorites_getList, 
+                user_id = key,  
+                per_page=PER_PAGE, 
+                extras=EXTRAS_WITH_OWNER)
     return walker
 
 def truncate_text(text, font, width):
@@ -273,6 +277,30 @@ def get_walker_type(name):
 
     return walker_type 
 
+def show_urls(flickr, urls):
+    for item in urls: 
+        split = item.split('_')
+        pace_now(False)
+        info = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
+        photo = next(iter(info.findall('photo')))
+        urls = next(iter(photo.findall('urls')))
+        url = next(iter(urls.findall('url')))
+        print(url.text)
+
+def verify_photo(found, photo):
+    attrib = photo.attrib
+    fileName = attrib['filename']
+    if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
+        found.add(fileName)
+    if attrib['title'] == "":
+        found.add(fileName)
+    if "jpg" in attrib['title']:
+        found.add(fileName)
+    if "IMG" in attrib['title']:
+        found.add(fileName)
+    if "_" in attrib['title']:
+        found.add(fileName)
+
 def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col):
     global local_env
     local_env = env
@@ -286,6 +314,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
 
     folder = local_env['PATH'] + subfolder 
     start_time = time.time()
+    verify_failed = set()
 
     print (" ---> Requesting photos... for %s %s %s" % (folder, key, walker_type)) 
 
@@ -301,6 +330,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
         count += 1
         url, filename = make_url(photo.attrib)
         path = folder + '/%s' % filename
+        verify_photo(verify_failed, photo)
 
         try:
             image_file = open(path, 'r')
@@ -331,6 +361,10 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
             downloaded += 1
 
     print("***** total count " + str(count))
+
+    if (len(verify_failed) > 0):
+        print("!!!!! Some photos need checking:") 
+        show_urls(flickr, verify_failed)
 
     if count == 0:
         print("***** WARNING - a set of size zero is not supposed to happen")

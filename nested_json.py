@@ -17,7 +17,7 @@ def get_dict_from_nested_json(path, key):
     return get_dict_from_nested_json_with_history(path, key, history)
 
 def get_dict_from_nested_json_with_history(path, key, history):
-    # print("Reading config " + path + " for key " + key)
+    print("Searching config " + path + " for key " + key)
     if path == None:
         return None
 
@@ -36,6 +36,7 @@ def get_dict_from_nested_json_with_history(path, key, history):
 
     json_file = open(path)
     json_data = json.load(json_file)
+    # print(json_data)
     result = None
     try:
         result = json_data[key]
@@ -43,15 +44,19 @@ def get_dict_from_nested_json_with_history(path, key, history):
     except:
         try:
             next_file = json_data[NEXT]
+            # print(next_file)
+            # print(type(next_file))
             if isinstance(next_file, str):
+                # print("Trying " + next_file)
                 return get_dict_from_nested_json_with_history(
                     next_file, key, history)
             elif isinstance(next_file, list):
                 for i in next_file:
+                    # print("Trying " + str(next_file))
                     result = get_dict_from_nested_json_with_history(
                         i, key, history)
                     if result != None:
                         return result
-        except:
+        except Exception as e:
             return None
     return result

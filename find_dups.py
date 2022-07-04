@@ -7,6 +7,7 @@ import flickrapi
 import os
 from down_sync_flickr_set import authenticate
 from down_sync_flickr_set import dump
+from down_sync_flickr_set import show_urls
 from pacer import pace_now
 import sys
 from nested_json import get_dict_from_nested_json
@@ -60,17 +61,9 @@ def find_dups(flickr, env):
     if len(set_of_dups) > 0:
         print()
         print("Final list of duplicates:")
-        for item in set_of_dups:
-            split = item.split('_')
-            pace_now(False)
-            info = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
-            photo = next(iter(info.findall('photo')))
-            urls = next(iter(photo.findall('urls')))
-            url = next(iter(urls.findall('url')))
-            print(url.text)
+        show_urls(flickr, set_of_dups)
 
     return len(set_of_dups)  
-
 
 if __name__ == '__main__':
     main()
