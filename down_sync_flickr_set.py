@@ -306,7 +306,8 @@ def validate_photo(validation_failed, photo):
     attrib = photo.attrib
     fileName = attrib['filename']
     try:
-        if attrib['ownername'] != "":
+        ownerName = attrib['ownername']
+        if ownerName != "":
             return
     except: 
         if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
