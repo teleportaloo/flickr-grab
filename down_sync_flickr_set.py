@@ -185,7 +185,7 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
                 size_log("... %d %d to %d %d" % (foundW, foundH, w, h))
                 foundSize = size
                 foundLabel = label
-                foulndW = w
+                foundW = w
                 foundH = h
 
     if foundSize != None:
@@ -305,16 +305,20 @@ def show_urls(flickr, urls):
 def validate_photo(validation_failed, photo):
     attrib = photo.attrib
     fileName = attrib['filename']
-    if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
-        validation_failed.add(fileName)
-    if attrib['title'] == "":
-        validation_failed.add(fileName)
-    if "jpg" in attrib['title']:
-        validation_failed.add(fileName)
-    if "IMG" in attrib['title']:
-        validation_failed.add(fileName)
-    if "_" in attrib['title']:
-        validation_failed.add(fileName)
+    try:
+        if attrib['ownername'] != "":
+            return
+    except: 
+        if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
+            validation_failed.add(fileName)
+        if attrib['title'] == "":
+            validation_failed.add(fileName)
+        if "jpg" in attrib['title']:
+            validation_failed.add(fileName)
+        if "IMG" in attrib['title']:
+            validation_failed.add(fileName)
+        if "_" in attrib['title']:
+            validation_failed.add(fileName)
 
 def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col):
     global local_env
@@ -331,7 +335,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
     start_time = time.time()
     validation_failed = set()
 
-    print (" ---> Requesting photos... for %s %s %s" % (folder, key, walker_type)) 
+    print (" ---> Requesting photos for %s %s %s" % (folder, key, walker_type)) 
 
     if not os.path.exists(folder):
         os.makedirs(folder)
