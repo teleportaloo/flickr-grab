@@ -28,8 +28,8 @@ from PIL import ImageOps
 from enum import Enum
 from pacer import pace_now
 
-EXTRAS              = "tags,last_update,date_taken"
-EXTRAS_WITH_OWNER   = "tags,last_update,date_taken,owner_name"
+EXTRAS              = "media,tags,last_update,date_taken"
+EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name"
 PER_PAGE            = 500
 MEDIA               = "photos"
 
@@ -54,16 +54,25 @@ def dump(text, obj):
   for attr in dir(obj):
     print("%s obj.%s = %r" % (text, attr, getattr(obj, attr)))
 
+def filter_photos(walker):
+    filtered = list();
+    for photo in walker:
+        if photo.attrib["media"] == 'photo':
+            filtered.insert(0, photo)
+    return filtered
+
 def get_walker(walker_type, flickr, key):
     if walker_type == WalkerType.GALLERY:
-        walker = flickr.data_walker(flickr.galleries_getPhotos, 
+        flickr_walker = flickr.data_walker(flickr.galleries_getPhotos, 
                 gallery_id=key, 
                 per_page=PER_PAGE, 
-                media=MEDIA,
                 extras=EXTRAS_WITH_OWNER)
+        # We have to filter out videos
+        walker = filter_photos(flickr_walker)
     elif walker_type == WalkerType.SET:
         walker = flickr.walk_set(key, 
                 per_page=PER_PAGE, 
+                media=MEDIA,
                 extras=EXTRAS)
     elif walker_type == WalkerType.TAG:
         walker = flickr.walk(user_id = 'me', 
@@ -72,11 +81,13 @@ def get_walker(walker_type, flickr, key):
                 media=MEDIA,
                 extras=EXTRAS)
     elif walker_type == WalkerType.FAVES:
-        walker = flickr.data_walker(flickr.favorites_getList, 
+        flickr_walker = flickr.data_walker(flickr.favorites_getList, 
                 user_id = key,  
                 per_page=PER_PAGE, 
-                media=MEDIA,
                 extras=EXTRAS_WITH_OWNER)
+        # We have to filter out videos
+        walker = filter_photos(flickr_walker)
+
     return walker
 
 def truncate_text(text, font, width):
@@ -174,7 +185,7 @@ def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
                 size_log("... %d %d to %d %d" % (foundW, foundH, w, h))
                 foundSize = size
                 foundLabel = label
-                foundW = w
+                foulndW = w
                 foundH = h
 
     if foundSize != None:
@@ -316,7 +327,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
     corrupted = 0
     update = False
 
-    folder = local_env['PATH'] + subfolder 
+    folder = local_env['PATH'] + '/' + subfolder 
     start_time = time.time()
     validation_failed = set()
 
@@ -359,6 +370,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
 
         except OSError:
             print(" ---> %s new" % path)
+            # dump("new", photo) 
             scaled += download_photo_scale(flickr, path, folder, photo, 
                     text_col, box_col)
             update = True
