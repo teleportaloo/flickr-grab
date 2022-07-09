@@ -128,12 +128,20 @@ def size_log(str):
     # print(str)
     return
 
-def download_photo_scale(flickr, path, folder, photo,text_col, box_col):
+def download_photo_scale(flickr, prefix_tags, path, folder, photo,text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
     # bigger than the screen but not too big
     title = photo.attrib['title']
     if title == "":
         title = "Untitled"
+
+    if prefix_tags != None:
+        tags = photo.attrib['tags']
+        # print("hello")
+        # print(prefix_tags)
+        for tag, prefix in prefix_tags.items():
+            if tag in tags:
+                title = prefix + title
 
     pace_now(True)
     sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
@@ -318,10 +326,12 @@ def validate_photo(validation_failed, photo):
             validation_failed.add(fileName)
         if "IMG" in attrib['title']:
             validation_failed.add(fileName)
+        if "DSC" in attrib['title']:
+            validation_failed.add(fileName)
         if "_" in attrib['title']:
             validation_failed.add(fileName)
 
-def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col):
+def flickr_down_sync(flickr, env, prefix_tags, subfolder, key, walker_type, text_col, box_col):
     global local_env
     local_env = env
     count = 0
@@ -356,7 +366,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
             image_file = open(path, 'r')
             if updated_since_download(path, photo):
                 print(" ---> %s updated" % path)
-                scaled += download_photo_scale(flickr, path, folder, photo, 
+                scaled += download_photo_scale(flickr, prefix_tags, path, folder, photo, 
                         text_col, box_col)
                 update = True
                 downloaded += 1
@@ -367,7 +377,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
                     im.verify()
                 except Exception:
                     print(" ---> %s corrupted" % path)
-                    scaled += download_photo_scale(flickr, path, folder, photo, 
+                    scaled += download_photo_scale(flickr, prefix_tags, path, folder, photo, 
                         text_col, box_col)
                     update = True
                     downloaded += 1
@@ -376,7 +386,7 @@ def flickr_down_sync(flickr, env, subfolder, key, walker_type, text_col, box_col
         except OSError:
             print(" ---> %s new" % path)
             # dump("new", photo) 
-            scaled += download_photo_scale(flickr, path, folder, photo, 
+            scaled += download_photo_scale(flickr, prefix_tags, path, folder, photo, 
                     text_col, box_col)
             update = True
             downloaded += 1

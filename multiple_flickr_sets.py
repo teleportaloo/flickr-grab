@@ -16,8 +16,9 @@ print("----- Reading Nested JSON config files")
 flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
 albums       = get_dict_from_nested_json(config,'albums')
 ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
-env          = get_dict_from_nested_json(config,'env')
 webhook      = ifttt_hook["WEBHOOK"]
+env          = get_dict_from_nested_json(config,'env')
+prefix_tags  = get_dict_from_nested_json(config,'prefix tags')
 
 flickr = flickrapi.FlickrAPI(
         flickr_keys["FLICKR_KEY"], 
@@ -30,7 +31,9 @@ authenticate(flickr)
 for i in albums:
     print("===== " + i['name'])
     ifttt(webhook, *flickr_down_sync(
-        flickr, env, 
+        flickr, 
+        env,
+        prefix_tags,
         i['folder'], i['key'], get_walker_type(i['type']),  i['fg'], i['bg']))
 
 ifttt(webhook, *find_dups_with_response(flickr, env))
