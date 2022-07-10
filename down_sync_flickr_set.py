@@ -135,13 +135,15 @@ def download_photo_scale(flickr, prefix_tags, path, folder, photo,text_col, box_
     if title == "":
         title = "Untitled"
 
+    tags = photo.attrib['tags']
+
     if prefix_tags != None:
-        tags = photo.attrib['tags']
         # print("hello")
         # print(prefix_tags)
         for tag, prefix in prefix_tags.items():
             if tag in tags:
-                title = prefix + title
+                if title.find(tag) == -1:
+                    title = prefix + title
 
     pace_now(True)
     sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
@@ -225,8 +227,12 @@ def download_photo_scale(flickr, prefix_tags, path, folder, photo,text_col, box_
     dateTaken = photo.attrib['datetaken']
     if len(dateTaken) > 3:
         year = dateTaken[0:4]
+
+
         if  title.find(year) == -1:
             year = year + " "
+            if 'approxdate' in tags:
+                year = "c" + year
         else:
             year = ""
 
@@ -361,6 +367,9 @@ def flickr_down_sync(flickr, env, prefix_tags, subfolder, key, walker_type, text
         url, filename = make_url(photo.attrib)
         path = folder + '/%s' % filename
         validate_photo(validation_failed, photo)
+
+        if (count % 100) == 0:
+            print("..... %d done" % count)
 
         try:
             image_file = open(path, 'r')
