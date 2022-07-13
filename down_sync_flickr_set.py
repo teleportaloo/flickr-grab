@@ -228,11 +228,21 @@ def download_photo_scale(flickr, prefix_tags, path, folder, photo,text_col, box_
     if len(dateTaken) > 3:
         year = dateTaken[0:4]
 
-
         if  title.find(year) == -1:
             year = year + " "
             if 'approxdate' in tags:
                 year = "c" + year
+            elif '1960s' in tags:
+                year = "c1960s "
+            elif '1970s' in tags:
+                year = "c1970s "
+            elif '1980s' in tags:
+                year = "c1980s "
+            elif '1990s' in tags:
+                year = "c1990s "
+            elif '2000s' in tags:
+                year = "c2000s "
+
         else:
             year = ""
 
@@ -306,14 +316,14 @@ def get_walker_type(name):
 
     return walker_type 
 
-def show_urls(flickr, urls):
-    for item in urls: 
+def show_urls(flickr, file_names):
+    for item in file_names: 
         split = item.split('_')
         pace_now(False)
-        info = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
+        info  = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
         photo = next(iter(info.findall('photo')))
-        urls = next(iter(photo.findall('urls')))
-        url = next(iter(urls.findall('url')))
+        urls  = next(iter(photo.findall('urls')))
+        url   = next(iter(urls.findall('url')))
         print("      " + url.text)
 
 def validate_photo(validation_failed, photo):

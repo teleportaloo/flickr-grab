@@ -36,7 +36,7 @@ def find_dups_with_response(flickr, env):
 def find_dups(flickr, env):
     local_path = env['PATH'] + '/' 
     folders = os.listdir(local_path)
-    set_of_dups= set() 
+    set_of_dups = set() 
     check_folder = folders.pop(0)
     print("----- Checking for duplicates")
     while len(folders) > 0:

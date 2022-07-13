@@ -20,6 +20,14 @@ webhook      = ifttt_hook["WEBHOOK"]
 env          = get_dict_from_nested_json(config,'env')
 prefix_tags  = get_dict_from_nested_json(config,'prefix tags')
 
+try:
+    print("----- Name: %s" % env['NAME'])
+except:
+    print("----- Name: Unnamed")
+
+print("----- Screen size %sx%s" % (str(env["WIDTH"]), str(env["HEIGHT"])))
+
+
 flickr = flickrapi.FlickrAPI(
         flickr_keys["FLICKR_KEY"], 
         flickr_keys["FLICKR_SECRET"], 
