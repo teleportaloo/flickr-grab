@@ -42,6 +42,10 @@ for i in albums:
         flickr, 
         env,
         tags,
-        i['folder'], i['key'], get_walker_type(i['type']),  i['fg'], i['bg']))
+        i['folder'], 
+        i['key'], 
+        get_walker_type(i['type']),  
+        i['fg'], 
+        i['bg']))
 
 ifttt(webhook, *find_dups_with_response(flickr, env))

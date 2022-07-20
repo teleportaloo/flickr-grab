@@ -27,6 +27,7 @@ from PIL import ImageFont
 from PIL import ImageOps
 from enum import Enum
 from pacer import pace_now
+from pacer import pace_set
 
 EXTRAS              = "media,tags,last_update,date_taken"
 EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name"
@@ -160,6 +161,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
     pace_now(True)
     sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
             secret = photo.attrib['secret'])
+    pace_set()
     top = sizesResponse.findall('sizes')
     scale = 1.0
     width = 0
@@ -221,6 +223,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
     pace_now(True)
     print (" ---> Downloading %s %s" % (url, title)) 
     u = urllib.request.urlretrieve(url, temp_file)
+    pace_set()
 
     # Scale the image to be the perfect size
     if scale != 1:
