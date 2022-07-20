@@ -287,7 +287,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
     font = ImageFont.truetype(local_env['FONT'], local_env['FONT_SIZE']) 
     actualW, actualH = img.size 
     text = truncate_text(year + ownerName + title, font, actualW - M * 2) 
-    print("      Text %s" % (text))
+    print("      Text: %s" % (text))
     y_pos = actualH - 46
     bbox = canvas.textbbox((M, y_pos), text, font = font)
     bbox = (bbox[0] - WBM, 

@@ -1,6 +1,6 @@
 #!/usr/bin/python3 
 # To be nice to flickr we wait between calls - this is the min time between calls
-MIN_TIME = 0.35
+MIN_TIME = 0.4
 
 import time;
 
