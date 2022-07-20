@@ -18,7 +18,7 @@ albums       = get_dict_from_nested_json(config,'albums')
 ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
 webhook      = ifttt_hook["WEBHOOK"]
 env          = get_dict_from_nested_json(config,'env')
-prefix_tags  = get_dict_from_nested_json(config,'prefix tags')
+tags         = get_dict_from_nested_json(config,'tags')
 
 try:
     print("----- Name: %s" % env['NAME'])
@@ -41,7 +41,7 @@ for i in albums:
     ifttt(webhook, *flickr_down_sync(
         flickr, 
         env,
-        prefix_tags,
+        tags,
         i['folder'], i['key'], get_walker_type(i['type']),  i['fg'], i['bg']))
 
 ifttt(webhook, *find_dups_with_response(flickr, env))

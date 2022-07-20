@@ -1,6 +1,6 @@
 #!/usr/bin/python3 
 # To be nice to flickr we wait between calls - this is the min time between calls
-MIN_TIME = 0.25
+MIN_TIME = 0.35
 
 import time;
 
@@ -15,7 +15,7 @@ def pace_now(log):
             if log:
                 print("      Pacer: Waiting for %0.3f seconds" % (wait))
     elif log:
-        print("      Pacer: Initialising")
+        print("      Pacer: Initialised for %0.3fs" % (MIN_TIME))
 
 
     last_checkpoint = time.time();
