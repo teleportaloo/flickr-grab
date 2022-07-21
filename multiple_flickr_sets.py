@@ -61,7 +61,8 @@ if __name__ == '__main__':
             i['bg']))
         add_up(counts, totals)
 
-    ifttt(webhook, *find_dups_with_response(flickr, env))
+    counts = ifttt(webhook, *find_dups_with_response(flickr, env))
+    add_up(counts, totals)
 
     print("----- Totals:")
 

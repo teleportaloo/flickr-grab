@@ -10,7 +10,7 @@ def ifttt(address, updated, data):
         if address != "":
             print ("      IFTTT: " + str(data))
             jdata = json.dumps(data)
-            jdata = data.encode()
+            jdata = jdata.encode()
             req = request.Request(address, method="POST")
             req.add_header('Content-Type', 'application/json')
             response = request.urlopen(req, data=jdata)
