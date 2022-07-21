@@ -11,41 +11,60 @@ import flickrapi
 import sys
 from nested_json import get_dict_from_nested_json
 
-config = sys.argv[1]
-print("----- Reading Nested JSON config files")
-flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
-albums       = get_dict_from_nested_json(config,'albums')
-ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
-webhook      = ifttt_hook["WEBHOOK"]
-env          = get_dict_from_nested_json(config,'env')
-tags         = get_dict_from_nested_json(config,'tags')
 
-try:
-    print("----- Name: %s" % env['NAME'])
-except:
-    print("----- Name: Unnamed")
+def add_up(dict1, dict2):
+    for key in dict1:
+        if (str(dict1[key]).isnumeric()):
+            if key in dict2:
+                dict2[key] = dict2[key] + dict1[key]
+            else:
+                dict2[key] = dict1[key]
+    return dict2
 
-print("----- Screen size %sx%s" % (str(env["WIDTH"]), str(env["HEIGHT"])))
+if __name__ == '__main__':
+    config = sys.argv[1]
+    print("----- Reading Nested JSON config files")
+    flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
+    albums       = get_dict_from_nested_json(config,'albums')
+    ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
+    webhook      = ifttt_hook["WEBHOOK"]
+    env          = get_dict_from_nested_json(config,'env')
+    tags         = get_dict_from_nested_json(config,'tags')
+
+    try:
+        print("----- Name: %s" % env['NAME'])
+    except:
+        print("----- Name: Unnamed")
+
+    print("----- Screen size %sx%s" % (str(env["WIDTH"]), str(env["HEIGHT"])))
 
 
-flickr = flickrapi.FlickrAPI(
+    flickr = flickrapi.FlickrAPI(
         flickr_keys["FLICKR_KEY"], 
         flickr_keys["FLICKR_SECRET"], 
         cache=True)
-flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)
-authenticate(flickr)
+    flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)
+    authenticate(flickr)
 
+    totals = dict()
 
-for i in albums:
-    print("===== " + i['name'])
-    ifttt(webhook, *flickr_down_sync(
-        flickr, 
-        env,
-        tags,
-        i['folder'], 
-        i['key'], 
-        get_walker_type(i['type']),  
-        i['fg'], 
-        i['bg']))
+    for i in albums:
+        print("===== " + i['name'])
+        counts = ifttt(webhook, *flickr_down_sync(
+            flickr, 
+            env,
+            tags,
+            i['folder'], 
+            i['key'], 
+            get_walker_type(i['type']),  
+            i['fg'], 
+            i['bg']))
+        add_up(counts, totals)
 
-ifttt(webhook, *find_dups_with_response(flickr, env))
+    ifttt(webhook, *find_dups_with_response(flickr, env))
+
+    print("----- Totals:")
+
+    for key in totals:
+        print("      %-15s %6d" % (key, int(totals[key])))
+
