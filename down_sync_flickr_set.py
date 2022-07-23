@@ -28,6 +28,7 @@ from PIL import ImageOps
 from enum import Enum
 from pacer import pace_now
 from pacer import pace_set
+from termcolor import colored, cprint
 
 EXTRAS              = "media,tags,last_update,date_taken"
 EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name"
@@ -53,7 +54,7 @@ def make_url(photo):
 
 def dump(text, obj):
   for attr in dir(obj):
-    print("%s obj.%s = %r" % (text, attr, getattr(obj, attr)))
+    cprint("%s obj.%s = %r" % (text, attr, getattr(obj, attr)), "red")
 
 def filter_photos(walker):
     filtered = list();
@@ -148,7 +149,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
             year_tags   = tag_actions['year']
             by_tags     = tag_actions['by']
         except:
-            print("Not all tag actions available")
+            cprint("Not all tag actions available", "red")
 
     if prefix_tags != None:
         # print("hello")
@@ -159,8 +160,18 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
                     title = prefix + title
 
     pace_now(True)
-    sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
-            secret = photo.attrib['secret'])
+    try:
+        sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
+                secret = photo.attrib['secret'])
+    except:
+        pace_set()
+        print("!!!!! Error getting sizes, will try once more", "red")
+        pace_now()
+        pace_now()
+
+        sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
+                secret = photo.attrib['secret'])
+         
     pace_set()
     top = sizesResponse.findall('sizes')
     scale = 1.0
@@ -221,7 +232,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
     temp_file = folder + "/tmp.jpg"
 
     pace_now(True)
-    print (" ---> Downloading %s %s" % (url, title)) 
+    print (" ---> Downloading %s %s" % (colored(url, "green"), colored(title, "blue"))) 
     u = urllib.request.urlretrieve(url, temp_file)
     pace_set()
 
@@ -232,8 +243,8 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
         actualW, actualH = img.size
         w =  int(float(actualW) * scale)
         h =  int(float(actualH) * scale)
-        print("      Scaling \'%s\' %dx%d by %f -> %dx%d" 
-                % (foundLabel, foundW, foundH, scale, w, h))
+        cprint("      Scaling \'%s\' %dx%d by %f -> %dx%d" 
+                % (foundLabel, foundW, foundH, scale, w, h), "cyan")
         img = img.resize((w,h), Image.Resampling.LANCZOS)
         img.save(temp_file)
         scaled = 1
@@ -290,7 +301,7 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_
     font = ImageFont.truetype(local_env['FONT'], local_env['FONT_SIZE']) 
     actualW, actualH = img.size 
     text = truncate_text(year + ownerName + title, font, actualW - M * 2) 
-    print("      Text: %s" % (text))
+    print("      Text: %s" % (colored(text, "blue")))
     y_pos = actualH - 46
     bbox = canvas.textbbox((M, y_pos), text, font = font)
     bbox = (bbox[0] - WBM, 
@@ -350,7 +361,7 @@ def show_urls(flickr, file_names):
         photo = next(iter(info.findall('photo')))
         urls  = next(iter(photo.findall('urls')))
         url   = next(iter(urls.findall('url')))
-        print("      " + url.text)
+        cprint("      " + url.text, "red")
 
 def validate_photo(validation_failed, photo):
     attrib = photo.attrib
@@ -388,7 +399,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     start_time = time.time()
     validation_failed = set()
 
-    print (" ---> Requesting photos for %s %s %s" % (folder, key, walker_type)) 
+    print (" ---> Requesting photos for %s %s %s" % (colored(folder, "yellow"), colored(key, "blue"), colored(walker_type, "green"))) 
 
     if not os.path.exists(folder):
         os.makedirs(folder)
@@ -405,12 +416,12 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         validate_photo(validation_failed, photo)
 
         if (count % 100) == 0:
-            print("..... %d done" % count)
+            cprint("..... %d done" % count, "green")
 
         try:
             image_file = open(path, 'r')
             if updated_since_download(path, photo):
-                print(" ---> %s updated" % path)
+                cprint(" ---> %s updated" % path, "cyan")
                 scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
                         text_col, box_col)
                 update = True
@@ -421,7 +432,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     im = Image.open(path)
                     im.verify()
                 except Exception:
-                    print(" ---> %s corrupted" % path)
+                    cprint(" ---> %s corrupted" % path, "red")
                     scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
                         text_col, box_col)
                     update = True
@@ -429,22 +440,22 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     corrupted += 1
 
         except OSError:
-            print(" ---> %s new" % path)
+            cprint(" ---> %s new" % path, "green")
             # dump("new", photo) 
             scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
                     text_col, box_col)
             update = True
             downloaded += 1
 
-    print("***** total count " + str(count))
+    cprint("***** total count " + str(count), "yellow")
 
     if (len(validation_failed) > 0):
-        print("!!!!! Some photos need checking:") 
+        cprint("!!!!! Some photos need checking:", "red") 
         show_urls(flickr, validation_failed)
         update = True
 
     if count == 0:
-        print("***** WARNING - a set of size zero is not supposed to happen")
+        cprint("***** WARNING - a set of size zero is not supposed to happen", "red")
 
     #check to see if it needs to remove photos from folder
     filelist = os.listdir(folder)
@@ -459,7 +470,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
         for f in filelist:
             if not (f in pics_in_set):
-                print (" ---> Deleting %s" %f)
+                cprint (" ---> Deleting %s" %f, "magenta")
                 os.remove(folder + "/%s" %f)
                 deleted += 1
                 update = True    

@@ -2,7 +2,8 @@
 # To be nice to flickr we wait between calls - this is the min time between calls
 MIN_TIME = 1.0
 
-import time;
+import time
+from termcolor import colored, cprint
 
 last_checkpoint = 0
 
@@ -13,10 +14,10 @@ def pace_now(log):
         if seconds < MIN_TIME:
             wait = MIN_TIME - seconds;
             if log:
-                print("      Pacer: Waiting for %0.3f seconds" % (wait))
+                cprint("      Pacer: Waiting for %0.3f seconds" % (wait), "yellow")
             time.sleep(wait)
     elif log:
-        print("      Pacer: Initialised for %0.3fs" % (MIN_TIME))
+        cprint("      Pacer: Initialised for %0.3fs" % (MIN_TIME), "yellow")
 
     pace_set() 
 

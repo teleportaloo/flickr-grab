@@ -10,6 +10,7 @@ from find_dups import find_dups_with_response
 import flickrapi
 import sys
 from nested_json import get_dict_from_nested_json
+from termcolor import colored, cprint
 
 
 def add_up(dict1, dict2):
@@ -23,7 +24,7 @@ def add_up(dict1, dict2):
 
 if __name__ == '__main__':
     config = sys.argv[1]
-    print("----- Reading Nested JSON config files")
+    cprint("----- Reading Nested JSON config files", "cyan")
     flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
     albums       = get_dict_from_nested_json(config,'albums')
     ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
@@ -32,11 +33,11 @@ if __name__ == '__main__':
     tags         = get_dict_from_nested_json(config,'tags')
 
     try:
-        print("----- Name: %s" % env['NAME'])
+        cprint("----- Name: %s" % env['NAME'], "blue")
     except:
-        print("----- Name: Unnamed")
+        cprint("----- Name: Unnamed", "blue")
 
-    print("----- Screen size %sx%s" % (str(env["WIDTH"]), str(env["HEIGHT"])))
+    cprint("----- Screen size %sx%s" % (str(env["WIDTH"]), str(env["HEIGHT"])), "cyan")
 
 
     flickr = flickrapi.FlickrAPI(
@@ -49,7 +50,7 @@ if __name__ == '__main__':
     totals = dict()
 
     for i in albums:
-        print("===== " + i['name'])
+        cprint("===== " + colored(i['name'], "red"))
         counts = ifttt(webhook, *flickr_down_sync(
             flickr, 
             env,
@@ -67,5 +68,5 @@ if __name__ == '__main__':
     print("----- Totals:")
 
     for key in totals:
-        print("      %-15s %6d" % (key, int(totals[key])))
+        cprint("      %-15s %6d" % (key, int(totals[key])), "cyan")
 
