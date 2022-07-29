@@ -44,6 +44,22 @@ class WalkerType(Enum):
     TAG = 2
     FAVES = 3
 
+def add_up(dict1, dict2):
+    for key in dict1:
+        if (str(dict1[key]).isnumeric()):
+            if key in dict2:
+                dict2[key] = dict2[key] + dict1[key]
+            else:
+                dict2[key] = dict1[key]
+    return dict2
+
+def count_filter(dict1, threashold):
+    dict2 = dict()
+    for key in dict1:
+        if (int(dict1[key]) > threashold):
+            dict2[key] = dict1[key]
+    return dict2
+
 def make_url(photo):
     # url_template = "http://farm{farm-id}.staticflickr.com/
     #                 {server-id}/{id}_{secret}_[mstzb].jpg"
@@ -130,7 +146,7 @@ def size_log(str):
     # print(str)
     return
 
-def download_photo_scale(flickr, tag_actions, path, folder, photo,text_col, box_col):
+def download_photo_scale(flickr, tag_actions, path, folder, photo, text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
     # bigger than the screen but not too big
     title = photo.attrib['title']
@@ -377,6 +393,8 @@ def validate_photo(validation_failed, photo):
             validation_failed.add(fileName)
         if "jpg" in attrib['title']:
             validation_failed.add(fileName)
+        if ".tif" in attrib['title']:
+            validation_failed.add(fileName)
         if "IMG" in attrib['title']:
             validation_failed.add(fileName)
         if "DSC" in attrib['title']:
@@ -408,6 +426,8 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
     pace_now(True)
     walker = get_walker(walker_type, flickr, key)
+
+    tag_count = dict()
     
     for photo in walker:
         count += 1
@@ -417,6 +437,16 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
         if (count % 100) == 0:
             cprint("..... %d done" % count, "green")
+
+        tags = photo.attrib["tags"]
+        tag_list = tags.split(" ")
+
+        for tag in tag_list:
+            counter = "tag: '" + tag + "'"
+            if counter in tag_count:
+                tag_count[counter] = tag_count[counter] + 1
+            else:
+                tag_count[counter] = 1
 
         try:
             image_file = open(path, 'r')
@@ -457,6 +487,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     if count == 0:
         cprint("***** WARNING - a set of size zero is not supposed to happen", "red")
 
+
     #check to see if it needs to remove photos from folder
     filelist = os.listdir(folder)
     if count < len(filelist) and count != 0: 
@@ -484,5 +515,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
             "corrupted"     : corrupted, 
             "scaled"        : scaled,
             "needs checking": len(validation_failed) }  
+
+    data = add_up(count_filter(tag_count, 1), data)
 
     return update, data
