@@ -87,6 +87,7 @@ if __name__ == '__main__':
             other_counts[key] = val
             
     tag_counts = dict(sorted(tag_counts.items(), key = lambda item: item[1]))
+    owner_counts = dict(sorted(owner_counts.items(), key = lambda item: item[1]))
 
     show_counts("Tags",   tag_counts,    total, "cyan",   "cyan",   "yellow");
     show_counts("Owners", owner_counts,  total, "yellow", "yellow", "yellow");
