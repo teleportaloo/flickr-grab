@@ -13,6 +13,16 @@ import sys
 from nested_json import get_dict_from_nested_json
 from termcolor import colored, cprint
 
+def show_counts(title, counts, total, color0, color1, color2):
+    cprint("----- " + title, "blue")
+    for key in counts:
+        value =counts[key]
+        color = color2 
+        if  value == 0:
+            color = color0
+        elif  value == 1:
+            color = color1 
+        cprint("      %-60s %6d %6.2f%%" % (key, int(value), (float(value) * 100.0) / float(total) ), color)
 
 if __name__ == '__main__':
     config = sys.argv[1]
@@ -57,18 +67,27 @@ if __name__ == '__main__':
     counts = ifttt(webhook, *find_dups_with_response(flickr, env))
     add_up(counts, totals)
 
-    print("----- Totals:")
 
     total = int(totals["count"])
     if total == 0:
         total = 1
 
-    totals = dict(sorted(totals.items(), key = lambda item: item[1]))
+    # extract tags
+    tag_counts = dict()
+    other_counts = dict()
+    owner_counts = dict() 
 
     for key in totals:
-        color = "cyan"
-        if "tag:" in key:
-            color = "yellow"
-        cprint("      %-45s %6d %6.2f%%" % (key, int(totals[key]), (float(totals[key]) * 100.0) / float(total) ), color)
+        val = totals[key]
+        if key.startswith("tag:"):
+            tag_counts[key] = val
+        elif key.startswith("owner:"):
+            owner_counts[key] = val
+        else:
+            other_counts[key] = val
+            
+    tag_counts = dict(sorted(tag_counts.items(), key = lambda item: item[1]))
 
-
+    show_counts("Tags",   tag_counts,    total, "cyan",   "cyan",   "yellow");
+    show_counts("Owners", owner_counts,  total, "yellow", "yellow", "yellow");
+    show_counts("Totals", other_counts,  total, "green",  "cyan",   "cyan");

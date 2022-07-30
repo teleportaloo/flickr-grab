@@ -47,10 +47,7 @@ class WalkerType(Enum):
 def add_up(dict1, dict2):
     for key in dict1:
         if (str(dict1[key]).isnumeric()):
-            if key in dict2:
-                dict2[key] = dict2[key] + dict1[key]
-            else:
-                dict2[key] = dict1[key]
+            add_to_key(dict2, key, dict1[key])
     return dict2
 
 def count_filter(dict1, threashold):
@@ -59,6 +56,12 @@ def count_filter(dict1, threashold):
         if (int(dict1[key]) > threashold):
             dict2[key] = dict1[key]
     return dict2
+
+def add_to_key(dict1, key, val):
+    if key in dict1:
+        dict1[key] = dict1[key] + val
+    else:
+        dict1[key] = val
 
 def make_url(photo):
     # url_template = "http://farm{farm-id}.staticflickr.com/
@@ -146,7 +149,28 @@ def size_log(str):
     # print(str)
     return
 
-def download_photo_scale(flickr, tag_actions, path, folder, photo, text_col, box_col):
+def owner_name(photo, by_tags, tags):
+    ownerName = ""
+    try:
+        ownerName = photo.attrib['ownername']
+    except:
+        if by_tags != None:
+            for tag, text in by_tags.items():
+                if tag in tags:
+                    ownerName = text 
+
+    if ownerName == "" and by_tags != None:
+        try:
+            ownerName = by_tags["default"]
+        except:
+            ownerName = "" 
+
+    if ownerName == None:
+        ownerName = ""
+
+    return ownerName 
+
+def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder, photo, text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
     # bigger than the screen but not too big
     title = photo.attrib['title']
@@ -157,13 +181,11 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo, text_col, box
 
     prefix_tags = None
     year_tags   = None
-    by_tags     = None
 
     if tag_actions != None:
         try:
             prefix_tags = tag_actions['prefix']  
             year_tags   = tag_actions['year']
-            by_tags     = tag_actions['by']
         except:
             cprint("Not all tag actions available", "red")
 
@@ -281,26 +303,6 @@ def download_photo_scale(flickr, tag_actions, path, folder, photo, text_col, box
                             year = text + " " 
         else:
             year = ""
-
-    # Get owner from a gallery or faves or tags
-    ownerName = ""
-    try:
-        ownerName = photo.attrib['ownername']
-    except:
-        if by_tags != None:
-            for tag, text in by_tags.items():
-                if tag in tags:
-                    if title.find(tag) == -1:
-                        ownerName = text 
-
-        if ownerName == "":
-            try:
-                ownerName = by_tags["default"]
-            except:
-                ownerName = "" 
-
-    if ownerName == None:
-        ownerName = ""
 
     if ownerName != "":
         ownerName = "[" + ownerName + "] "
@@ -443,16 +445,16 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
         for tag in tag_list:
             counter = "tag: '" + tag + "'"
-            if counter in tag_count:
-                tag_count[counter] = tag_count[counter] + 1
-            else:
-                tag_count[counter] = 1
+            add_to_key(tag_count, counter, 1) 
+
+        ownerName = owner_name(photo, tag_actions["by"], tag_list)
+        add_to_key(tag_count, "owner: " + ownerName, 1) 
 
         try:
             image_file = open(path, 'r')
             if updated_since_download(path, photo):
                 cprint(" ---> %s updated" % path, "cyan")
-                scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
+                scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
                         text_col, box_col)
                 update = True
                 downloaded += 1
@@ -463,7 +465,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     im.verify()
                 except Exception:
                     cprint(" ---> %s corrupted" % path, "red")
-                    scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
+                    scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
                         text_col, box_col)
                     update = True
                     downloaded += 1
@@ -472,7 +474,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         except OSError:
             cprint(" ---> %s new" % path, "green")
             # dump("new", photo) 
-            scaled += download_photo_scale(flickr, tag_actions, path, folder, photo, 
+            scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
                     text_col, box_col)
             update = True
             downloaded += 1
@@ -516,6 +518,6 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
             "scaled"        : scaled,
             "needs checking": len(validation_failed) }  
 
-    data = add_up(count_filter(tag_count, 1), data)
+    data = add_up(tag_count, data)
 
     return update, data
