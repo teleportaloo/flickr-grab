@@ -29,6 +29,10 @@ from enum import Enum
 from pacer import pace_now
 from pacer import pace_set
 from termcolor import colored, cprint
+from counters import counter_add_up
+from counters import counter_add_to_counter
+from counters import CounterType
+
 
 EXTRAS              = "media,tags,last_update,date_taken"
 EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name"
@@ -43,25 +47,6 @@ class WalkerType(Enum):
     GALLERY = 1
     TAG = 2
     FAVES = 3
-
-def add_up(dict1, dict2):
-    for key in dict1:
-        if (str(dict1[key]).isnumeric()):
-            add_to_key(dict2, key, dict1[key])
-    return dict2
-
-def count_filter(dict1, threashold):
-    dict2 = dict()
-    for key in dict1:
-        if (int(dict1[key]) > threashold):
-            dict2[key] = dict1[key]
-    return dict2
-
-def add_to_key(dict1, key, val):
-    if key in dict1:
-        dict1[key] = dict1[key] + val
-    else:
-        dict1[key] = val
 
 def make_url(photo):
     # url_template = "http://farm{farm-id}.staticflickr.com/
@@ -266,6 +251,12 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
         scalew = SW / foundW 
         scaleh = SH / foundH 
         scale = min (scaleh, scalew)
+        if foundW > foundH:
+            counter_add_to_counter(counters, CounterType.SHAPE, "landscape", 1)
+        elif foundW < foundH:
+            counter_add_to_counter(counters, CounterType.SHAPE, "portrait", 1)
+        else:
+            counter_add_to_counter(counters, CounterType.SHAPE, "square", 1)
 
     temp_file = folder + "/tmp.jpg"
 
@@ -444,11 +435,10 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         tag_list = tags.split(" ")
 
         for tag in tag_list:
-            counter = "tag: '" + tag + "'"
-            add_to_key(tag_count, counter, 1) 
+            counter_add_to_counter(tag_count, CounterType.TAG, tag, 1) 
 
         ownerName = owner_name(photo, tag_actions["by"], tag_list)
-        add_to_key(tag_count, "owner: " + ownerName, 1) 
+        counter_add_to_counter(tag_count, CounterType.OWNER, ownerName, 1) 
 
         try:
             image_file = open(path, 'r')
@@ -518,6 +508,6 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
             "scaled"        : scaled,
             "needs checking": len(validation_failed) }  
 
-    data = add_up(tag_count, data)
+    data = counter_add_up(tag_count, data)
 
     return update, data

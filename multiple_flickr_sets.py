@@ -5,13 +5,15 @@ from down_sync_flickr_set import flickr_down_sync
 from down_sync_flickr_set import WalkerType
 from down_sync_flickr_set import authenticate
 from down_sync_flickr_set import get_walker_type
-from down_sync_flickr_set import add_up
 from ifttt import ifttt
 from find_dups import find_dups_with_response
 import flickrapi
 import sys
 from nested_json import get_dict_from_nested_json
 from termcolor import colored, cprint
+from counters import counter_get_prefix
+from counters import CounterType
+from counters import counter_add_up
 
 def show_counts(title, counts, total, color0, color1, color2):
     cprint("----- " + title, "blue")
@@ -62,33 +64,37 @@ if __name__ == '__main__':
             get_walker_type(i['type']),  
             i['fg'], 
             i['bg']))
-        add_up(counts, totals)
+        counter_add_up(counts, totals)
 
     counts = ifttt(webhook, *find_dups_with_response(flickr, env))
-    add_up(counts, totals)
+    counter_add_up(counts, totals)
 
 
     total = int(totals["count"])
     if total == 0:
         total = 1
 
+    print(totals)
+
     # extract tags
-    tag_counts = dict()
+    counts = list()
     other_counts = dict()
-    owner_counts = dict() 
+
+    for counter_type in CounterType:
+        counts.append(dict())
 
     for key in totals:
         val = totals[key]
-        if key.startswith("tag:"):
-            tag_counts[key] = val
-        elif key.startswith("owner:"):
-            owner_counts[key] = val
-        else:
+        found = False
+        for counter_type in CounterType:
+            if key.startswith(counter_get_prefix(counter_type)):
+                counts[counter_type][key] = val
+                found = True
+        if not found:
             other_counts[key] = val
-            
-    tag_counts = dict(sorted(tag_counts.items(), key = lambda item: item[1]))
-    owner_counts = dict(sorted(owner_counts.items(), key = lambda item: item[1]))
 
-    show_counts("Tags",   tag_counts,    total, "cyan",   "cyan",   "yellow");
-    show_counts("Owners", owner_counts,  total, "yellow", "yellow", "yellow");
+    for counter_type in CounterType:
+        counts[counter_type] = dict(sorted(counts[counter_type].items(), key = lambda item: item[1]))
+        show_counts(counter_get_prefix(counter_type),   counts[counter_type],    total, "cyan",   "cyan",   "yellow");
+
     show_counts("Totals", other_counts,  total, "green",  "cyan",   "cyan");
