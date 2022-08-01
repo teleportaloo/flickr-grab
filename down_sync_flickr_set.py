@@ -21,6 +21,7 @@ import re
 import sys
 import string
 import time
+from os.path import exists
 from PIL import Image
 from PIL import ImageDraw
 from PIL import ImageFont
@@ -441,29 +442,25 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         counter_add_to_counter(tag_count, CounterType.OWNER, ownerName, 1) 
 
         try:
-            image_file = open(path, 'r')
+            if not exists(path):
+                cprint(" ---> %s new" % path, "green")
+                raise Exception("File not found")
+
             if updated_since_download(path, photo):
                 cprint(" ---> %s updated" % path, "cyan")
-                scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
-                        text_col, box_col)
-                update = True
-                downloaded += 1
                 updated += 1
+                raise Exception("Updated")
             else:
                 try:
                     im = Image.open(path)
                     im.verify()
+                    im.close()
                 except Exception:
+                    im.close()
                     cprint(" ---> %s corrupted" % path, "red")
-                    scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
-                        text_col, box_col)
-                    update = True
-                    downloaded += 1
                     corrupted += 1
-
-        except OSError:
-            cprint(" ---> %s new" % path, "green")
-            # dump("new", photo) 
+                    raise Exception("Corrupted")
+        except:
             scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
                     text_col, box_col)
             update = True
