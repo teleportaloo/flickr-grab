@@ -422,6 +422,8 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     walker = get_walker(walker_type, flickr, key)
 
     tag_count = dict()
+
+    newl = ""
     
     for photo in walker:
         count += 1
@@ -430,7 +432,8 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         validate_photo(validation_failed, photo)
 
         if (count % 100) == 0:
-            cprint("..... %d done" % count, "green")
+            print(colored("\r..... %6d done" % count, "green"), end='')
+            newl = "\n" 
 
         tags = photo.attrib["tags"]
         tag_list = tags.split(" ")
@@ -443,11 +446,13 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
         try:
             if not exists(path):
-                cprint(" ---> %s new" % path, "green")
+                cprint("%s ---> %s new" % (newl, path), "green")
+                newl = ""
                 raise Exception("File not found")
 
             if updated_since_download(path, photo):
-                cprint(" ---> %s updated" % path, "cyan")
+                cprint("%s ---> %s updated" % (newl, path), "cyan")
+                newl = ""
                 updated += 1
                 raise Exception("Updated")
             else:
@@ -457,16 +462,19 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     im.close()
                 except Exception:
                     im.close()
-                    cprint(" ---> %s corrupted" % path, "red")
+                    cprint("%s ---> %s corrupted" % (newl, path), "red")
+                    newl = ""
                     corrupted += 1
                     raise Exception("Corrupted")
         except:
+            print(newl, end="")
+            newl = ""
             scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
                     text_col, box_col)
             update = True
             downloaded += 1
 
-    cprint("***** total count " + str(count), "yellow")
+    cprint("%s ***** total count %s" % (newl,  str(count)), "yellow")
 
     if (len(validation_failed) > 0):
         cprint("!!!!! Some photos need checking:", "red") 

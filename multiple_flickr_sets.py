@@ -12,6 +12,7 @@ import sys
 from nested_json import get_dict_from_nested_json
 from termcolor import colored, cprint
 from counters import counter_get_prefix
+from counters import counter_get_threshold
 from counters import CounterType
 from counters import counter_add_up
 
@@ -88,10 +89,13 @@ if __name__ == '__main__':
         found = False
         for counter_type in CounterType:
             if key.startswith(counter_get_prefix(counter_type)):
-                counts[counter_type][key] = val
+                if val >= counter_get_threshold(counter_type):
+                    counts[counter_type][key] = val
                 found = True
         if not found:
             other_counts[key] = val
+
+    tags = counts[CounterType.TAG]
 
     for counter_type in CounterType:
         counts[counter_type] = dict(sorted(counts[counter_type].items(), key = lambda item: item[1]))

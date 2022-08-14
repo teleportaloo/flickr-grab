@@ -8,10 +8,15 @@ class CounterType(IntEnum):
     SHAPE = 1
     OWNER = 2
 
-counter_prefixes = ["tag: ", "shape: ", "owner: "]
+counter_prefixes    = ["tag: ", "shape: ", "owner: "]
+counter_thresholds  = [3,        0 ,       0]
 
 def counter_get_prefix(counter_type):
     return counter_prefixes[counter_type]
+
+
+def counter_get_threshold(counter_type):
+    return counter_thresholds[counter_type]
 
 def counter_add_up(dict1, dict2):
     for key in dict1:
