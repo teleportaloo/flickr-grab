@@ -432,7 +432,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         validate_photo(validation_failed, photo)
 
         if (count % 100) == 0:
-            print(colored("\r..... %6d done" % count, "green"), end='')
+            print(colored("\r..... %d done" % count, "green"), end='')
             newl = "\n" 
 
         tags = photo.attrib["tags"]
