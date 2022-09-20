@@ -190,8 +190,8 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
     except:
         pace_set()
         print("!!!!! Error getting sizes, will try once more", "red")
-        pace_now()
-        pace_now()
+        pace_now(False)
+        pace_now(False)
 
         sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
                 secret = photo.attrib['secret'])
