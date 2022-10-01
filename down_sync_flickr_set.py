@@ -300,12 +300,10 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
         ownerName = "[" + ownerName + "] "
     
     countFaves = 0
-    
     try:
         countFaves = int(photo.attrib['count_faves'])
     except:
         cprint("      No Faves", "red")
-    
     if countFaves > 0:
         ownerName += "*" + str(countFaves) + "* "
 
