@@ -154,7 +154,15 @@ def owner_name(photo, by_tags, tags):
     if ownerName == None:
         ownerName = ""
 
-    return ownerName 
+    return ownerName
+    
+def default_attrib(env, item, default):
+    try:
+        result = env[item]
+    except:
+        result = default
+    return result
+    
 
 def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder, photo, text_col, box_col):
     # Get the various sizes available on Flickr and get the size that just
@@ -305,12 +313,13 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
     except:
         cprint("      No Faves", "red")
     if countFaves > 0:
-        ownerName += "*" + str(countFaves) + "* "
+        ownerName += "(" + str(countFaves) + ") "
 
     M = local_env['MARGIN']
     WBM = local_env['W_BOX_MARGIN']
     TBM = local_env['T_BOX_MARGIN']
     BBM = local_env['B_BOX_MARGIN']
+    Y_OFFSET = default_attrib(local_env, 'Y_OFFSET', 46)
 
     # Write the title from the image
     img = Image.open(temp_file)
@@ -320,7 +329,7 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
     actualW, actualH = img.size 
     text = truncate_text(year + ownerName + title, font, actualW - M * 2) 
     print("      Text: %s" % (colored(text, "blue")))
-    y_pos = actualH - 46
+    y_pos = actualH - Y_OFFSET
     bbox = canvas.textbbox((M, y_pos), text, font = font)
     bbox = (bbox[0] - WBM, 
             bbox[1] - TBM, 
