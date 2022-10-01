@@ -29,7 +29,7 @@ def show_counts(title, counts, total, color0, color1, color2):
 
 if __name__ == '__main__':
     config = sys.argv[1]
-    cprint("----- Reading Nested JSON config files", "cyan")
+    cprint("----- Reading Nested JSON config files starting with "+config, "cyan")
     env          = get_dict_from_nested_json(config,'env')
 
     try:

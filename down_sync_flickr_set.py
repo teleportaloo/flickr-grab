@@ -474,7 +474,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
             update = True
             downloaded += 1
 
-    cprint("%s ***** total count %s" % (newl,  str(count)), "yellow")
+    cprint("%s***** total count %s" % (newl,  str(count)), "yellow")
 
     if (len(validation_failed) > 0):
         cprint("!!!!! Some photos need checking:", "red") 
