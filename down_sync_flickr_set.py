@@ -35,8 +35,8 @@ from counters import counter_add_to_counter
 from counters import CounterType
 
 
-EXTRAS              = "media,tags,last_update,date_taken"
-EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name"
+EXTRAS              = "media,tags,last_update,date_taken,count_faves"
+EXTRAS_WITH_OWNER   = "media,tags,last_update,date_taken,owner_name,count_faves"
 PER_PAGE            = 500
 MEDIA               = "photos"
 
@@ -298,6 +298,16 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
 
     if ownerName != "":
         ownerName = "[" + ownerName + "] "
+    
+    countFaves = 0
+    
+    try:
+        countFaves = int(photo.attrib['count_faves'])
+    except:
+        cprint("      No Faves", "red")
+    
+    if countFaves > 0:
+        ownerName += "*" + str(countFaves) + "* "
 
     M = local_env['MARGIN']
     WBM = local_env['W_BOX_MARGIN']
