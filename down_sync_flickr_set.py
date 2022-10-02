@@ -305,15 +305,18 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
             year = ""
 
     if ownerName != "":
-        ownerName = "[" + ownerName + "] "
-    
-    countFaves = 0
-    try:
-        countFaves = int(photo.attrib['count_faves'])
-    except:
-        cprint("      No Faves", "red")
+        ownerName = "[" + ownerName + "]"
+
+    isPublic = int(default_attrib(photo.attrib, 'ispublic', 0))
+    if isPublic == 0:
+        ownerName += "~"
+
+    countFaves = int(default_attrib(photo.attrib, 'count_faves', 0))
     if countFaves > 0:
-        ownerName += "(" + str(countFaves) + ") "
+        ownerName += "(" + str(countFaves) + ")"
+
+    if ownerName != "":
+        ownerName += " "
 
     M = local_env['MARGIN']
     WBM = local_env['W_BOX_MARGIN']
@@ -455,13 +458,32 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         tags = photo.attrib["tags"]
         tag_list = tags.split(" ")
 
+
         for tag in tag_list:
             counter_add_to_counter(tag_count, CounterType.TAG, tag, 1) 
 
         ownerName = owner_name(photo, tag_actions["by"], tag_list)
         counter_add_to_counter(tag_count, CounterType.OWNER, ownerName, 1) 
 
+
+        isPublic = int(default_attrib(photo.attrib, 'ispublic', 0))
+        if isPublic == 0:
+            counter_add_to_counter(tag_count, CounterType.PRIVACY, "private", 1) 
+        else:
+            counter_add_to_counter(tag_count, CounterType.PRIVACY, "public", 1) 
+
         try:
+
+            # if int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
+            #    cprint("%s ---> %s is private" % (newl, path), "green")
+            #    newl = ""
+            #    raise Exception("private")
+
+            # if int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
+            #   cprint("%s ---> %s has faves" % (newl, path), "green")
+            #   newl = ""
+            #   raise Exception("Faves")
+
             if not exists(path):
                 cprint("%s ---> %s new" % (newl, path), "green")
                 newl = ""

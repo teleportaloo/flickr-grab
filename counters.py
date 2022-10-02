@@ -4,12 +4,13 @@
 from enum import IntEnum
 
 class CounterType(IntEnum):
-    TAG   = 0
-    SHAPE = 1
-    OWNER = 2
+    TAG     = 0
+    SHAPE   = 1
+    OWNER   = 2
+    PRIVACY = 3
 
-counter_prefixes    = ["tag: ", "shape: ", "owner: "]
-counter_thresholds  = [3,        0 ,       0]
+counter_prefixes    = ["tag: ", "shape: ", "owner: ", "privacy: "]
+counter_thresholds  = [ 3,       0 ,        0,         0 ]
 
 def counter_get_prefix(counter_type):
     return counter_prefixes[counter_type]
