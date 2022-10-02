@@ -56,6 +56,12 @@ if __name__ == '__main__':
 
     for i in albums:
         cprint("===== " + colored(i['name'], "red"))
+
+        try:
+            required_tags = i['required_tags']
+        except:
+            required_tags = list()
+
         counts = ifttt(webhook, *flickr_down_sync(
             flickr, 
             env,
@@ -64,7 +70,8 @@ if __name__ == '__main__':
             i['key'], 
             get_walker_type(i['type']),  
             i['fg'], 
-            i['bg']))
+            i['bg'],
+            required_tags))
         counter_add_up(counts, totals)
 
     counts = ifttt(webhook, *find_dups_with_response(flickr, env))

@@ -393,7 +393,7 @@ def show_urls(flickr, file_names):
         url   = next(iter(urls.findall('url')))
         cprint("      " + url.text, "red")
 
-def validate_photo(validation_failed, photo):
+def validate_photo(validation_failed, photo, required_tags):
     attrib = photo.attrib
     fileName = attrib['filename']
     try:
@@ -401,7 +401,8 @@ def validate_photo(validation_failed, photo):
         if ownerName != "":
             return
     except: 
-        if attrib['ispublic'] == 0 and ("public" in attrib['tags']):
+        tags = attrib['tags']
+        if attrib['ispublic'] == 0 and ("public" in tags):
             validation_failed.add(fileName)
         if attrib['title'] == "":
             validation_failed.add(fileName)
@@ -416,7 +417,11 @@ def validate_photo(validation_failed, photo):
         if "_" in attrib['title']:
             validation_failed.add(fileName)
 
-def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text_col, box_col):
+        for tag in required_tags:
+            if not tag in tags:
+                validation_failed.add(fileName)
+
+def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text_col, box_col, required_tags):
     global local_env
     local_env = env
     count = 0
@@ -449,7 +454,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         count += 1
         url, filename = make_url(photo.attrib)
         path = folder + '/%s' % filename
-        validate_photo(validation_failed, photo)
+        validate_photo(validation_failed, photo, required_tags)
 
         if (count % 100) == 0:
             print(colored("\r..... %d done" % count, "green"), end='')
