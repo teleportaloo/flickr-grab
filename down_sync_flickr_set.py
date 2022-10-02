@@ -473,27 +473,22 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
             counter_add_to_counter(tag_count, CounterType.PRIVACY, "public", 1) 
 
         try:
+            if int(default_attrib(local_env, "force_private", 0))== 1 and int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
+               newl = ""
+               raise Exception("private")
 
-            # if int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
-            #    cprint("%s ---> %s is private" % (newl, path), "green")
-            #    newl = ""
-            #    raise Exception("private")
-
-            # if int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
-            #   cprint("%s ---> %s has faves" % (newl, path), "green")
-            #   newl = ""
-            #   raise Exception("Faves")
+            if int(default_attrib(local_env, "force_faves", 0))== 1 and int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
+               newl = ""
+               raise Exception("has faves")
 
             if not exists(path):
-                cprint("%s ---> %s new" % (newl, path), "green")
                 newl = ""
-                raise Exception("File not found")
+                raise Exception("new")
 
             if updated_since_download(path, photo):
-                cprint("%s ---> %s updated" % (newl, path), "cyan")
                 newl = ""
                 updated += 1
-                raise Exception("Updated")
+                raise Exception("updated")
             else:
                 try:
                     im = Image.open(path)
@@ -501,11 +496,12 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     im.close()
                 except Exception:
                     im.close()
-                    cprint("%s ---> %s corrupted" % (newl, path), "red")
                     newl = ""
                     corrupted += 1
-                    raise Exception("Corrupted")
-        except:
+                    cprint("%s ---> %s corrupted" % (newl, path), "red")
+                    raise Exception("corrupted")
+        except Exception as e:
+            cprint("%s ---> %s %s" % (newl, path, str(e)), "yellow")
             print(newl, end="")
             newl = ""
             scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
