@@ -516,7 +516,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     raise Exception("corrupted")
         except Exception as e:
             newl = ""
-            cprint("%s ---> %s %s" % (newl, path, str(e)), "yellow")
+            cprint("%s ---> #%d %s %s" % (newl, count, path, str(e)), "blue")
             print(newl, end="")
             newl = ""
             scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
