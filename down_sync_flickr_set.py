@@ -393,7 +393,11 @@ def show_urls(flickr, file_names):
         url   = next(iter(urls.findall('url')))
         cprint("      " + url.text, "red")
 
-def validate_photo(validation_failed, photo, required_tags):
+def show_error(photo, error, newl):
+    cprint("\n      Issue found: "+error+" " + photo.attrib['title'], "red")
+    newl = ""
+
+def validate_photo(validation_failed, photo, required_tags, newl):
     attrib = photo.attrib
     fileName = attrib['filename']
     try:
@@ -404,18 +408,28 @@ def validate_photo(validation_failed, photo, required_tags):
         tags = attrib['tags']
         if attrib['ispublic'] == 0 and ("public" in tags):
             validation_failed.add(fileName)
+            show_error(photo, "not public", newl)
         if attrib['title'] == "":
             validation_failed.add(fileName)
+            show_error(photo, "no title", newl)
         if "jpg" in attrib['title']:
             validation_failed.add(fileName)
+            show_error(photo, "jpg", newl)
         if ".tif" in attrib['title']:
             validation_failed.add(fileName)
+            show_error(photo, "tif", newl)
         if "IMG" in attrib['title']:
             validation_failed.add(fileName)
+            show_error(photo, "IMG", newl)
         if "DSC" in attrib['title']:
             validation_failed.add(fileName)
+            show_error(photo, "DSC", newl)
+        if "Dsc" in attrib['title']:
+            validation_failed.add(fileName)
+            show_error(photo, "Dsc", newl)
         if "_" in attrib['title']:
             validation_failed.add(fileName)
+            show_error(photo, "_", newl)
 
         for tag in required_tags:
             if not tag in tags:
@@ -454,7 +468,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         count += 1
         url, filename = make_url(photo.attrib)
         path = folder + '/%s' % filename
-        validate_photo(validation_failed, photo, required_tags)
+        validate_photo(validation_failed, photo, required_tags, newl)
 
         if (count % 100) == 0:
             print(colored("\r..... %d done" % count, "green"), end='')
@@ -479,19 +493,15 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
 
         try:
             if int(default_attrib(local_env, "force_private", 0))== 1 and int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
-               newl = ""
                raise Exception("private")
 
             if int(default_attrib(local_env, "force_faves", 0))== 1 and int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
-               newl = ""
                raise Exception("has faves")
 
             if not exists(path):
-                newl = ""
                 raise Exception("new")
 
             if updated_since_download(path, photo):
-                newl = ""
                 updated += 1
                 raise Exception("updated")
             else:
@@ -501,11 +511,11 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     im.close()
                 except Exception:
                     im.close()
-                    newl = ""
                     corrupted += 1
                     cprint("%s ---> %s corrupted" % (newl, path), "red")
                     raise Exception("corrupted")
         except Exception as e:
+            newl = ""
             cprint("%s ---> %s %s" % (newl, path, str(e)), "yellow")
             print(newl, end="")
             newl = ""
