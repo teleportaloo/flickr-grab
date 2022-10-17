@@ -291,16 +291,19 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
     dateTaken = photo.attrib['datetaken']
     if len(dateTaken) > 3:
         year = dateTaken[0:4]
+        month = dateTaken[5:7]
 
         if  title.find(year) == -1:
-            year = year + " "
             if 'approxdate' in tags:
-                year = "c" + year
+                year = "c" + year + " "
             elif year_tags != None:
+                year = year + "." + month.lstrip("0")
                 for tag, text in year_tags.items():
                     if tag in tags:
                         if title.find(tag) == -1:
                             year = text + " " 
+            else:
+                year = year + "." + month.lstrip("0")
         else:
             year = ""
 
@@ -515,7 +518,6 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
                     cprint("%s ---> %s corrupted" % (newl, path), "red")
                     raise Exception("corrupted")
         except Exception as e:
-            newl = ""
             cprint("%s ---> #%d %s %s" % (newl, count, path, str(e)), "blue")
             print(newl, end="")
             newl = ""
