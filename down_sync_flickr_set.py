@@ -114,9 +114,15 @@ def fmt_file(text):
 def fmt_warn(text):
     return colored(text, "magenta")   
 
+def getsize(font, text):
+    left, top, right, bottom = font.getbbox(text)
+    return right - left, bottom - top
+
 def truncate_text(text, font, width):
     truncated = text
-    w,h = font.getsize(truncated)
+
+    w,h = getsize(font, truncated)
+
     elipsis = ""
     # print(truncated)
     keepgoing = True
@@ -127,7 +133,7 @@ def truncate_text(text, font, width):
             keepgoing = False
         truncated = remove_last_word
         # print(truncated)
-        w,h = font.getsize(truncated + elipsis)
+        w,h = getsize(font, truncated + elipsis)
     return truncated + elipsis
 
 def updated_since_download(path, photo):
