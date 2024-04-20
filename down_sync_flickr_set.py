@@ -471,6 +471,7 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     update = False
 
     folder = local_env['PATH'] + '/' + subfolder 
+    folder = os.path.expanduser(folder)
     start_time = time.time()
     validation_failed = set()
 
