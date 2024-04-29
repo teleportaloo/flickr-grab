@@ -193,8 +193,7 @@ def resize_canvas(img, w, h):
     # Center the image
     x1 = int(math.floor((w - old_width) / 2))
     y1 = int(math.floor((h - old_height) / 2))
-    print (f" offseta {x1} {y1}")
-
+    print(fmt_info(f"      Offsets {x1} {y1}")) 
 
     mode = img.mode
     if len(mode) == 1:  # L, 1
@@ -331,7 +330,7 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
         isForceCenter = int(default_attrib(local_env, 'FORCE_CENTER', 0))
         if isForceCenter:
             img = resize_canvas(img, SW, SH)
-        img.save(temp_file)
+        img.save(temp_file, 'jpeg', quality=95)
         scaled = 1
 
     # Get Info for date
@@ -390,7 +389,7 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
     canvas.rounded_rectangle(bbox, fill = box_col, 
             outline="gray", width = 1, radius = 8)
     canvas.text((M, y_pos), text, fill = text_col, font = font)
-    img.save(temp_file)
+    img.save(temp_file, 'jpeg', quality=95)
 
     last_update = float(photo.attrib['lastupdate'])
     update_time_on_file(temp_file, last_update)
