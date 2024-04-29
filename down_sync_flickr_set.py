@@ -328,7 +328,9 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
         h =  int(float(actualH) * scale)
         print(fmt_info(f"      Scaling \'{foundLabel}\' {foundW}x{foundH} by {scale} -> {w}x{h}"))
         img = img.resize((w,h), Image.Resampling.LANCZOS)
-        img = resize_canvas(img, SW, SH)
+        isForceCenter = int(default_attrib(local_env, 'FORCE_CENTER', 0))
+        if isForceCenter:
+            img = resize_canvas(img, SW, SH)
         img.save(temp_file)
         scaled = 1
 
