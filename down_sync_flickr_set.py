@@ -21,6 +21,7 @@ import re
 import sys
 import string
 import time
+import math
 from os.path import exists
 from PIL import Image
 from PIL import ImageDraw
@@ -185,6 +186,27 @@ def default_attrib(env, item, default):
     except:
         result = default
     return result
+
+def resize_canvas(img, w, h):
+    old_width, old_height = img.size
+
+    # Center the image
+    x1 = int(math.floor((w - old_width) / 2))
+    y1 = int(math.floor((h - old_height) / 2))
+    print (f" offseta {x1} {y1}")
+
+
+    mode = img.mode
+    if len(mode) == 1:  # L, 1
+        new_background = (0)
+    if len(mode) == 3:  # RGB
+        new_background = (0, 0, 0)
+    if len(mode) == 4:  # RGBA, CMYK
+        new_background = (0, 0, 0, 255)
+
+    newImage = Image.new(mode, (w, h), new_background)
+    newImage.paste(img, (x1, y1, x1 + old_width, y1 + old_height))
+    return newImage
     
 
 def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder, photo, text_col, box_col):
@@ -196,6 +218,7 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
 
     tags = photo.attrib['tags']
 
+        
     prefix_tags = None
     year_tags   = None
 
@@ -240,7 +263,6 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
 
     SW = local_env['WIDTH']
     SH = local_env['HEIGHT']
-
 
     for sizes in top:
         for size in sizes:
@@ -306,6 +328,7 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
         h =  int(float(actualH) * scale)
         print(fmt_info(f"      Scaling \'{foundLabel}\' {foundW}x{foundH} by {scale} -> {w}x{h}"))
         img = img.resize((w,h), Image.Resampling.LANCZOS)
+        img = resize_canvas(img, SW, SH)
         img.save(temp_file)
         scaled = 1
 
