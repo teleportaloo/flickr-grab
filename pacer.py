@@ -1,6 +1,6 @@
 #!/usr/bin/python3 
 # To be nice to flickr we wait between calls - this is the min time between calls
-MIN_TIME = 1.0
+MIN_TIME = 6.0
 
 import time
 from termcolor import colored, cprint

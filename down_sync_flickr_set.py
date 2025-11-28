@@ -34,6 +34,7 @@ from termcolor import colored
 from counters import counter_add_up
 from counters import counter_add_to_counter
 from counters import CounterType
+import json
 
 
 EXTRAS              = "media,tags,last_update,date_taken,count_faves"
@@ -42,7 +43,7 @@ PER_PAGE            = 500
 MEDIA               = "photos"
 
 local_env = None 
-unwanted_sizes = { "Original", "Square", "Large Square", "Thumbnail" }
+unwanted_sizes = { "Original", "Square", "Large Square", "Thumbnail", "Unknown" }
 
 class WalkerType(Enum):
     SET = 0
@@ -159,6 +160,12 @@ def size_log(str):
     # print(str)
     return
 
+def get_or_default(d, key, default):
+    if key in d:
+        return d[key]
+    # print(fmt_warn(f" ---> Warning: key '{key}' missing, using default={default!r}"))
+    return default
+
 def owner_name(photo, by_tags, tags):
     ownerName = ""
     try:
@@ -265,11 +272,15 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
 
     for sizes in top:
         for size in sizes:
-            h = int(size.attrib['height'])
-            w = int(size.attrib['width'])
-            label = size.attrib['label'] 
-            size_log(label)
+
             use = False
+            if size.attrib != None:
+                h = int(get_or_default(size.attrib,'height', 1))
+                w = int(get_or_default(size.attrib, 'width', 1))
+                label = get_or_default(size.attrib,'label', "Unknown")
+                size_log(label)
+            else:
+                label = "Unknown"
 
             # print(size.attrib)
             # The original may not be rotatated
