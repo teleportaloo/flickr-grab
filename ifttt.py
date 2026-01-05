@@ -11,7 +11,9 @@ def ifttt(address, updated, data):
         if address != "":
             filtered = counter_filter_all_prefixes(data)
             print ("      IFTTT: " + str(filtered))
-            jdata = json.dumps(filtered)
+            msg = {"title"        : "Flickr Frame",
+                   "message"      : filtered }
+            jdata = json.dumps(msg)
             jdata = jdata.encode()
             req = request.Request(address, method="POST")
             req.add_header('Content-Type', 'application/json')
