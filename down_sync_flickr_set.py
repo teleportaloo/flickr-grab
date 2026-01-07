@@ -494,7 +494,7 @@ def validate_photo(validation_failed, photo, required_tags, newl):
             if not tag in tags:
                 validation_failed.add(fileName)
 
-def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text_col, box_col, required_tags):
+def flickr_down_sync(flickr, env, tag_actions, subfolder, in_season, key, walker_type, text_col, box_col, required_tags):
     global local_env
     local_env = env
     count = 0
@@ -510,78 +510,79 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     start_time = time.time()
     validation_failed = set()
 
-    print (f" ---> Requesting photos for {fmt_file(folder)} {fmt_title(key)} {fmt_ok(walker_type)}")
-
     if not os.path.exists(folder):
         os.makedirs(folder)
 
     # Enumerate set and download
-
-    pace_now(True)
-    walker = get_walker(walker_type, flickr, key)
-
-    tag_count = dict()
-
-    newl = ""
     
-    for photo in walker:
-        count += 1
-        url, filename = make_url(photo.attrib)
-        path = folder + f'/{filename}'
-        validate_photo(validation_failed, photo, required_tags, newl)
+    newl = ""
+    tag_count = dict()
+    
+    if in_season:
+        print (f" ---> Requesting photos for {fmt_file(folder)} {fmt_title(key)} {fmt_ok(walker_type)}")
+        pace_now(True)
+        walker = get_walker(walker_type, flickr, key)
 
-        if (count % 100) == 0:
-            print(fmt_ok(f"\r..... {count} done"), end='')
-            newl = "\n" 
+        for photo in walker:
+            count += 1
+            url, filename = make_url(photo.attrib)
+            path = folder + f'/{filename}'
+            validate_photo(validation_failed, photo, required_tags, newl)
 
-        tags = photo.attrib["tags"]
-        tag_list = tags.split(" ")
+            if (count % 100) == 0:
+                print(fmt_ok(f"\r..... {count} done"), end='')
+                newl = "\n"
+
+            tags = photo.attrib["tags"]
+            tag_list = tags.split(" ")
 
 
-        for tag in tag_list:
-            counter_add_to_counter(tag_count, CounterType.TAG, tag, 1) 
+            for tag in tag_list:
+                counter_add_to_counter(tag_count, CounterType.TAG, tag, 1)
 
-        ownerName = owner_name(photo, tag_actions["by"], tag_list)
-        counter_add_to_counter(tag_count, CounterType.OWNER, ownerName, 1) 
+            ownerName = owner_name(photo, tag_actions["by"], tag_list)
+            counter_add_to_counter(tag_count, CounterType.OWNER, ownerName, 1)
 
 
-        isPublic = int(default_attrib(photo.attrib, 'ispublic', 0))
-        if isPublic == 0:
-            counter_add_to_counter(tag_count, CounterType.PRIVACY, "private", 1) 
-        else:
-            counter_add_to_counter(tag_count, CounterType.PRIVACY, "public", 1) 
-
-        try:
-            if int(default_attrib(local_env, "force_private", 0))== 1 and int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
-               raise Exception("private")
-
-            if int(default_attrib(local_env, "force_faves", 0))== 1 and int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
-               raise Exception("has faves")
-
-            if not exists(path):
-                raise Exception("new")
-
-            if updated_since_download(path, photo):
-                updated += 1
-                raise Exception("updated")
+            isPublic = int(default_attrib(photo.attrib, 'ispublic', 0))
+            if isPublic == 0:
+                counter_add_to_counter(tag_count, CounterType.PRIVACY, "private", 1)
             else:
-                try:
-                    im = Image.open(path)
-                    im.verify()
-                    im.close()
-                except Exception:
-                    im.close()
-                    corrupted += 1
-                    print(fmt_important(f"{newl} ---> {path} corrupted"))
-                    raise Exception("corrupted")
-        except Exception as e:
-            print(f"{newl} ---> #{fmt_info(count)} {fmt_file(path)} {fmt_ok(str(e))}")
-            print(newl, end="")
-            newl = ""
-            scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo, 
-                    text_col, box_col)
-            update = True
-            downloaded += 1
+                counter_add_to_counter(tag_count, CounterType.PRIVACY, "public", 1)
+
+            try:
+                if int(default_attrib(local_env, "force_private", 0))== 1 and int(default_attrib(photo.attrib, 'ispublic', 0)) == 0:
+                   raise Exception("private")
+
+                if int(default_attrib(local_env, "force_faves", 0))== 1 and int(default_attrib(photo.attrib, 'count_faves', 0)) > 0:
+                   raise Exception("has faves")
+
+                if not exists(path):
+                    raise Exception("new")
+
+                if updated_since_download(path, photo):
+                    updated += 1
+                    raise Exception("updated")
+                else:
+                    try:
+                        im = Image.open(path)
+                        im.verify()
+                        im.close()
+                    except Exception:
+                        im.close()
+                        corrupted += 1
+                        print(fmt_important(f"{newl} ---> {path} corrupted"))
+                        raise Exception("corrupted")
+            except Exception as e:
+                print(f"{newl} ---> #{fmt_info(count)} {fmt_file(path)} {fmt_ok(str(e))}")
+                print(newl, end="")
+                newl = ""
+                scaled += download_photo_scale(flickr, tag_count, tag_actions, ownerName, path, folder, photo,
+                        text_col, box_col)
+                update = True
+                downloaded += 1
+    else:
+        print (f" ---> Not requesting photos for {fmt_file(folder)} {fmt_title(key)} {fmt_ok(walker_type)}")
 
     print(fmt_info(f"{newl}***** total count {str(count)}"))
 
@@ -590,13 +591,19 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
         show_urls(flickr, validation_failed)
         update = True
 
-    if count == 0:
+    if count == 0 and in_season:
         print(fmt_important("***** WARNING - a set of size zero is not supposed to happen"))
-
 
     #check to see if it needs to remove photos from folder
     filelist = os.listdir(folder)
-    if count < len(filelist) and count != 0: 
+    
+    if not in_season:
+        for f in filelist:
+            print(fmt_warn(f" ---> Deleting seasonal {f}"))
+            os.remove(folder + f"//{f}")
+            deleted += 1
+            update = True
+    elif count < len(filelist) and count != 0:
         print (" ---> Removing photos")
         # this will get a cached walker
         walker = get_walker(walker_type, flickr, key)
@@ -625,3 +632,4 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, key, walker_type, text
     data = counter_add_up(tag_count, data)
 
     return update, data
+
