@@ -4,6 +4,7 @@ Modern Flickr OAuth 1.0a authentication module.
 Provides similar API to flickrapi but with up-to-date OAuth handling.
 """
 
+import base64
 import hashlib
 import hmac
 import time
@@ -35,18 +36,35 @@ class FlickrOAuth:
         Args:
             api_key: Your Flickr API key
             api_secret: Your Flickr API secret
-            token_cache_path: Path to cache file (defaults to ~/.flickr/oauth-tokens.json)
+            token_cache_path: Path to cache file. Options:
+                - None: Uses ~/.flickr/oauth-tokens.json (or /root/.flickr/ for root)
+                - Absolute path: Uses specified path
+                - Relative path: Relative to current working directory
+                
+        Note for cron jobs:
+            When running as root via cron, it's recommended to specify an
+            explicit path like '/etc/flickr/oauth-tokens.json' or use an
+            environment variable for consistency.
         """
         self.api_key = api_key
         self.api_secret = api_secret
         
         # Set up cache path
         if token_cache_path is None:
-            cache_dir = Path.home() / ".flickr"
-            cache_dir.mkdir(exist_ok=True)
-            self.token_cache_path = cache_dir / "oauth-tokens.json"
+            # Check for environment variable first (useful for cron)
+            env_cache_path = os.environ.get('FLICKR_TOKEN_CACHE')
+            if env_cache_path:
+                self.token_cache_path = Path(env_cache_path)
+            else:
+                # Default to user's home directory
+                cache_dir = Path.home() / ".flickr"
+                cache_dir.mkdir(exist_ok=True, mode=0o700)
+                self.token_cache_path = cache_dir / "oauth-tokens.json"
         else:
             self.token_cache_path = Path(token_cache_path)
+        
+        # Ensure parent directory exists
+        self.token_cache_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         
         # OAuth tokens
         self.oauth_token: Optional[str] = None
@@ -79,7 +97,7 @@ class FlickrOAuth:
         return False
     
     def _save_tokens(self):
-        """Save OAuth tokens to cache file."""
+        """Save OAuth tokens to cache file with secure permissions."""
         # Load existing cache
         if self.token_cache_path.exists():
             try:
@@ -97,9 +115,12 @@ class FlickrOAuth:
             'oauth_token_secret': self.oauth_token_secret
         }
         
-        # Write to file
+        # Write to file with secure permissions (0600 - owner read/write only)
         with open(self.token_cache_path, 'w') as f:
             json.dump(data, f, indent=2)
+        
+        # Set file permissions to 0600 (owner read/write only)
+        os.chmod(self.token_cache_path, 0o600)
     
     def _generate_signature(self, method: str, url: str, params: Dict[str, str], 
                            token_secret: str = "") -> str:
@@ -113,7 +134,7 @@ class FlickrOAuth:
             token_secret: OAuth token secret (if available)
         
         Returns:
-            OAuth signature string
+            OAuth signature string (base64 encoded)
         """
         # Sort parameters
         sorted_params = sorted(params.items())
@@ -125,16 +146,15 @@ class FlickrOAuth:
         # Create signing key
         signing_key = f"{urllib.parse.quote(self.api_secret, safe='')}&{urllib.parse.quote(token_secret, safe='')}"
         
-        # Generate signature
+        # Generate signature (HMAC-SHA1, base64 encoded)
         signature = hmac.new(
             signing_key.encode('utf-8'),
             base_string.encode('utf-8'),
             hashlib.sha1
         ).digest()
         
-        return urllib.parse.quote(
-            hmac.new(signing_key.encode(), base_string.encode(), hashlib.sha1).digest().hex()
-        )
+        # Return base64 encoded signature
+        return base64.b64encode(signature).decode('utf-8')
     
     def _make_oauth_params(self, extra_params: Optional[Dict[str, str]] = None,
                           include_token: bool = False) -> Dict[str, str]:
@@ -297,6 +317,8 @@ class FlickrOAuth:
         
         # Parse XML response
         root = ET.fromstring(xml_data)
+        
+        # print("\nMETHOD to be called " + method)
         
         # Check for errors
         if root.attrib.get('stat') == 'fail':
