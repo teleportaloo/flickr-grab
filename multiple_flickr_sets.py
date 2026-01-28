@@ -5,7 +5,7 @@ from down_sync_flickr_set import flickr_down_sync
 from down_sync_flickr_set import WalkerType
 from down_sync_flickr_set import authenticate
 from down_sync_flickr_set import get_walker_type
-from ifttt import ifttt
+from hook import hook
 from find_dups import find_dups_with_response
 from flickr_api_wrapper import FlickrAPI, SimpleCache
 import sys
@@ -81,8 +81,8 @@ if __name__ == '__main__':
 
     flickr_keys  = get_dict_from_nested_json(config,'flickr_keys')
     albums       = get_dict_from_nested_json(config,'albums')
-    ifttt_hook   = get_dict_from_nested_json(config,'ifttt')
-    webhook      = ifttt_hook["WEBHOOK"]
+    hookdict     = get_dict_from_nested_json(config,'hook')
+    webhook      = hookdict["WEBHOOK"]
     tags         = get_dict_from_nested_json(config,'tags')
 
     flickr = FlickrAPI(
@@ -110,8 +110,8 @@ if __name__ == '__main__':
             cprint("===== " + colored(i['name'], "red"))
             in_season = True
             
-        counts = ifttt(webhook, *flickr_down_sync(
-            flickr, 
+        counts = hook(webhook, *flickr_down_sync(
+            flickr,
             env,
             tags,
             i['folder'],
@@ -123,7 +123,7 @@ if __name__ == '__main__':
             required_tags))
         counter_add_up(counts, totals)
 
-    counts = ifttt(webhook, *find_dups_with_response(flickr, env))
+    counts = hook(webhook, *find_dups_with_response(flickr, env))
     counter_add_up(counts, totals)
 
 

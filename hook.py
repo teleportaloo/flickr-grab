@@ -6,11 +6,11 @@ from urllib import parse
 import json
 from counters import counter_filter_all_prefixes
 
-def ifttt(address, updated, data):
+def hook(address, updated, data):
     if updated:
         if address != "":
             filtered = counter_filter_all_prefixes(data)
-            print ("      IFTTT: " + str(filtered))
+            print ("       HOOK: " + str(filtered))
             msg = {"title"        : "Flickr Frame",
                    "message"      : filtered }
             jdata = json.dumps(msg)
