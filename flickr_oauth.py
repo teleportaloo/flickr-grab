@@ -1,0 +1,371 @@
+#!/usr/bin/python3
+"""
+Modern Flickr OAuth 1.0a authentication module.
+Provides similar API to flickrapi but with up-to-date OAuth handling.
+"""
+
+import hashlib
+import hmac
+import time
+import urllib.parse
+import urllib.request
+import json
+import os
+from pathlib import Path
+import xml.etree.ElementTree as ET
+from typing import Optional, Dict, Any, Tuple
+
+
+class FlickrOAuth:
+    """
+    Handles OAuth 1.0a authentication for Flickr API.
+    Caches tokens and provides authentication URLs when needed.
+    """
+    
+    # Flickr API endpoints
+    REQUEST_TOKEN_URL = "https://www.flickr.com/services/oauth/request_token"
+    AUTHORIZE_URL = "https://www.flickr.com/services/oauth/authorize"
+    ACCESS_TOKEN_URL = "https://www.flickr.com/services/oauth/access_token"
+    REST_ENDPOINT = "https://api.flickr.com/services/rest/"
+    
+    def __init__(self, api_key: str, api_secret: str, token_cache_path: Optional[str] = None):
+        """
+        Initialize Flickr OAuth handler.
+        
+        Args:
+            api_key: Your Flickr API key
+            api_secret: Your Flickr API secret
+            token_cache_path: Path to cache file (defaults to ~/.flickr/oauth-tokens.json)
+        """
+        self.api_key = api_key
+        self.api_secret = api_secret
+        
+        # Set up cache path
+        if token_cache_path is None:
+            cache_dir = Path.home() / ".flickr"
+            cache_dir.mkdir(exist_ok=True)
+            self.token_cache_path = cache_dir / "oauth-tokens.json"
+        else:
+            self.token_cache_path = Path(token_cache_path)
+        
+        # OAuth tokens
+        self.oauth_token: Optional[str] = None
+        self.oauth_token_secret: Optional[str] = None
+        self.request_token: Optional[str] = None
+        self.request_token_secret: Optional[str] = None
+        
+        # Try to load cached tokens
+        self._load_cached_tokens()
+    
+    def _load_cached_tokens(self) -> bool:
+        """Load OAuth tokens from cache file."""
+        if not self.token_cache_path.exists():
+            return False
+        
+        try:
+            with open(self.token_cache_path, 'r') as f:
+                data = json.load(f)
+                
+            # Check if we have tokens for this API key
+            key_hash = hashlib.md5(self.api_key.encode()).hexdigest()
+            if key_hash in data:
+                token_data = data[key_hash]
+                self.oauth_token = token_data.get('oauth_token')
+                self.oauth_token_secret = token_data.get('oauth_token_secret')
+                return True
+        except (json.JSONDecodeError, IOError):
+            pass
+        
+        return False
+    
+    def _save_tokens(self):
+        """Save OAuth tokens to cache file."""
+        # Load existing cache
+        if self.token_cache_path.exists():
+            try:
+                with open(self.token_cache_path, 'r') as f:
+                    data = json.load(f)
+            except (json.JSONDecodeError, IOError):
+                data = {}
+        else:
+            data = {}
+        
+        # Save tokens for this API key
+        key_hash = hashlib.md5(self.api_key.encode()).hexdigest()
+        data[key_hash] = {
+            'oauth_token': self.oauth_token,
+            'oauth_token_secret': self.oauth_token_secret
+        }
+        
+        # Write to file
+        with open(self.token_cache_path, 'w') as f:
+            json.dump(data, f, indent=2)
+    
+    def _generate_signature(self, method: str, url: str, params: Dict[str, str], 
+                           token_secret: str = "") -> str:
+        """
+        Generate OAuth signature for a request.
+        
+        Args:
+            method: HTTP method (GET or POST)
+            url: Base URL
+            params: Request parameters
+            token_secret: OAuth token secret (if available)
+        
+        Returns:
+            OAuth signature string
+        """
+        # Sort parameters
+        sorted_params = sorted(params.items())
+        param_string = urllib.parse.urlencode(sorted_params)
+        
+        # Create signature base string
+        base_string = f"{method}&{urllib.parse.quote(url, safe='')}&{urllib.parse.quote(param_string, safe='')}"
+        
+        # Create signing key
+        signing_key = f"{urllib.parse.quote(self.api_secret, safe='')}&{urllib.parse.quote(token_secret, safe='')}"
+        
+        # Generate signature
+        signature = hmac.new(
+            signing_key.encode('utf-8'),
+            base_string.encode('utf-8'),
+            hashlib.sha1
+        ).digest()
+        
+        return urllib.parse.quote(
+            hmac.new(signing_key.encode(), base_string.encode(), hashlib.sha1).digest().hex()
+        )
+    
+    def _make_oauth_params(self, extra_params: Optional[Dict[str, str]] = None,
+                          include_token: bool = False) -> Dict[str, str]:
+        """Create base OAuth parameters."""
+        params = {
+            'oauth_nonce': hashlib.md5(str(time.time()).encode()).hexdigest(),
+            'oauth_timestamp': str(int(time.time())),
+            'oauth_consumer_key': self.api_key,
+            'oauth_signature_method': 'HMAC-SHA1',
+            'oauth_version': '1.0',
+        }
+        
+        if include_token and self.oauth_token:
+            params['oauth_token'] = self.oauth_token
+        
+        if extra_params:
+            params.update(extra_params)
+        
+        return params
+    
+    def _request(self, url: str, params: Dict[str, str], 
+                token_secret: str = "") -> str:
+        """Make an OAuth signed request."""
+        # Add signature
+        params['oauth_signature'] = self._generate_signature('GET', url, params, token_secret)
+        
+        # Build full URL
+        full_url = f"{url}?{urllib.parse.urlencode(params)}"
+        
+        # Make request
+        with urllib.request.urlopen(full_url) as response:
+            return response.read().decode('utf-8')
+    
+    def get_request_token(self, oauth_callback: str = 'oob') -> Tuple[str, str]:
+        """
+        Get a request token from Flickr.
+        
+        Args:
+            oauth_callback: OAuth callback (use 'oob' for out-of-band)
+        
+        Returns:
+            Tuple of (request_token, request_token_secret)
+        """
+        params = self._make_oauth_params({'oauth_callback': oauth_callback})
+        response = self._request(self.REQUEST_TOKEN_URL, params)
+        
+        # Parse response
+        parsed = dict(urllib.parse.parse_qsl(response))
+        self.request_token = parsed['oauth_token']
+        self.request_token_secret = parsed['oauth_token_secret']
+        
+        return self.request_token, self.request_token_secret
+    
+    def get_authorize_url(self, perms: str = 'read') -> str:
+        """
+        Get the authorization URL for the user to visit.
+        
+        Args:
+            perms: Permission level ('read', 'write', or 'delete')
+        
+        Returns:
+            Authorization URL
+        """
+        if not self.request_token:
+            raise ValueError("Must call get_request_token() first")
+        
+        params = {
+            'oauth_token': self.request_token,
+            'perms': perms
+        }
+        
+        return f"{self.AUTHORIZE_URL}?{urllib.parse.urlencode(params)}"
+    
+    def get_access_token(self, verifier: str):
+        """
+        Exchange request token for access token.
+        
+        Args:
+            verifier: OAuth verifier code from user
+        """
+        if not self.request_token or not self.request_token_secret:
+            raise ValueError("Must call get_request_token() first")
+        
+        params = self._make_oauth_params({
+            'oauth_token': self.request_token,
+            'oauth_verifier': verifier
+        })
+        
+        response = self._request(
+            self.ACCESS_TOKEN_URL, 
+            params, 
+            self.request_token_secret
+        )
+        
+        # Parse response
+        parsed = dict(urllib.parse.parse_qsl(response))
+        self.oauth_token = parsed['oauth_token']
+        self.oauth_token_secret = parsed['oauth_token_secret']
+        
+        # Save tokens
+        self._save_tokens()
+    
+    def token_valid(self, perms: str = 'read') -> bool:
+        """
+        Check if we have valid cached tokens.
+        
+        Args:
+            perms: Required permission level
+        
+        Returns:
+            True if tokens exist and are valid
+        """
+        if not self.oauth_token or not self.oauth_token_secret:
+            return False
+        
+        # Try to make a test API call
+        try:
+            self.call_method('flickr.test.login')
+            return True
+        except:
+            return False
+    
+    def call_method(self, method: str, **kwargs) -> ET.Element:
+        """
+        Call a Flickr API method.
+        
+        Args:
+            method: Flickr API method name (e.g., 'flickr.photos.getInfo')
+            **kwargs: Additional parameters for the API call
+        
+        Returns:
+            XML ElementTree root element with response
+        """
+        if not self.oauth_token or not self.oauth_token_secret:
+            raise ValueError("Not authenticated. Call authenticate() first.")
+        
+        # Build parameters
+        params = self._make_oauth_params(include_token=True)
+        params['method'] = method
+        params['api_key'] = self.api_key
+        
+        # Add extra parameters
+        for key, value in kwargs.items():
+            if value is not None:
+                params[key] = str(value)
+        
+        # Add signature
+        params['oauth_signature'] = self._generate_signature(
+            'GET', 
+            self.REST_ENDPOINT, 
+            params, 
+            self.oauth_token_secret
+        )
+        
+        # Make request
+        full_url = f"{self.REST_ENDPOINT}?{urllib.parse.urlencode(params)}"
+        
+        with urllib.request.urlopen(full_url) as response:
+            xml_data = response.read()
+        
+        # Parse XML response
+        root = ET.fromstring(xml_data)
+        
+        # Check for errors
+        if root.attrib.get('stat') == 'fail':
+            err = root.find('err')
+            error_msg = err.attrib.get('msg', 'Unknown error')
+            error_code = err.attrib.get('code', 'unknown')
+            raise Exception(f"Flickr API error {error_code}: {error_msg}")
+        
+        return root
+    
+    def authenticate(self, perms: str = 'read'):
+        """
+        Full authentication flow. Will prompt user if tokens not cached.
+        
+        Args:
+            perms: Permission level ('read', 'write', or 'delete')
+        """
+        if self.token_valid(perms):
+            print("✓ Using cached authentication")
+            return
+        
+        # Need to authenticate
+        print("=" * 70)
+        print("FLICKR AUTHENTICATION REQUIRED")
+        print("=" * 70)
+        
+        # Get request token
+        self.get_request_token()
+        
+        # Get authorization URL
+        auth_url = self.get_authorize_url(perms)
+        
+        print("\nPlease visit this URL to authorize the application:")
+        print(f"\n{auth_url}\n")
+        print("After authorizing, you'll receive a verification code.")
+        
+        # Get verifier from user
+        verifier = input("Enter verification code: ").strip()
+        
+        # Exchange for access token
+        self.get_access_token(verifier)
+        
+        print("✓ Authentication successful! Tokens cached for future use.")
+
+
+# Convenience function to match old flickrapi style
+def authenticate(flickr_oauth: FlickrOAuth):
+    """
+    Convenience function matching old flickrapi.authenticate() style.
+    
+    Args:
+        flickr_oauth: FlickrOAuth instance
+    """
+    flickr_oauth.authenticate(perms='read')
+
+
+# Example usage
+if __name__ == '__main__':
+    # Example: Replace these with your actual keys
+    API_KEY = "your_api_key_here"
+    API_SECRET = "your_api_secret_here"
+    
+    # Create OAuth handler
+    flickr = FlickrOAuth(API_KEY, API_SECRET)
+    
+    # Authenticate (will use cache or prompt)
+    flickr.authenticate(perms='read')
+    
+    # Make a test API call
+    result = flickr.call_method('flickr.test.login')
+    user = result.find('.//user')
+    print(f"\nLogged in as: {user.attrib.get('username')}")

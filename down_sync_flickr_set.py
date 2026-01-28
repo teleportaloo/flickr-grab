@@ -12,7 +12,7 @@
 
 # It will delete pictures not found in the set or gallery
 
-import flickrapi
+from flickr_api_wrapper import FlickrAPI
 import urllib.request
 from urllib import request
 from urllib import parse
@@ -28,8 +28,6 @@ from PIL import ImageDraw
 from PIL import ImageFont
 from PIL import ImageOps
 from enum import Enum
-from pacer import pace_now
-from pacer import pace_set
 from termcolor import colored
 from counters import counter_add_up
 from counters import counter_add_to_counter
@@ -243,20 +241,15 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
                 if title.find(tag) == -1:
                     title = prefix + title
 
-    pace_now(True)
     try:
         sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
                 secret = photo.attrib['secret'])
     except:
-        pace_set()
         print(fmt_important("!!!!! Error getting sizes, will try once more"))
-        pace_now(False)
-        pace_now(False)
 
         sizesResponse = flickr.photos.getSizes(photo_id = photo.attrib['id'], 
                 secret = photo.attrib['secret'])
          
-    pace_set()
     top = sizesResponse.findall('sizes')
     scale = 1.0
     width = 0
@@ -324,10 +317,8 @@ def download_photo_scale(flickr, counters, tag_actions, ownerName, path, folder,
 
     temp_file = folder + "/tmp.jpg"
 
-    pace_now(True)
     print (f" ---> Downloading {fmt_file(url)} {fmt_title(title)}")
     u = urllib.request.urlretrieve(url, temp_file)
-    pace_set()
 
     # Scale the image to be the perfect size
     if scale != 1:
@@ -445,7 +436,6 @@ def get_walker_type(name):
 def show_urls(flickr, file_names):
     for item in file_names: 
         split = item.split('_')
-        pace_now(False)
         info  = flickr.photos.getInfo(photo_id = split[0], secret = split[1])
         photo = next(iter(info.findall('photo')))
         urls  = next(iter(photo.findall('urls')))
@@ -520,7 +510,6 @@ def flickr_down_sync(flickr, env, tag_actions, subfolder, in_season, key, walker
     
     if in_season:
         print (f" ---> Requesting photos for {fmt_file(folder)} {fmt_title(key)} {fmt_ok(walker_type)}")
-        pace_now(True)
         walker = get_walker(walker_type, flickr, key)
 
         for photo in walker:

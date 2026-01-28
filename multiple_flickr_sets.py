@@ -7,7 +7,7 @@ from down_sync_flickr_set import authenticate
 from down_sync_flickr_set import get_walker_type
 from ifttt import ifttt
 from find_dups import find_dups_with_response
-import flickrapi
+from flickr_api_wrapper import FlickrAPI, SimpleCache
 import sys
 from nested_json import get_dict_from_nested_json
 from termcolor import colored, cprint
@@ -85,11 +85,11 @@ if __name__ == '__main__':
     webhook      = ifttt_hook["WEBHOOK"]
     tags         = get_dict_from_nested_json(config,'tags')
 
-    flickr = flickrapi.FlickrAPI(
+    flickr = FlickrAPI(
         flickr_keys["FLICKR_KEY"], 
         flickr_keys["FLICKR_SECRET"], 
         cache=True)
-    flickr.cache = flickrapi.SimpleCache(timeout=2400, max_entries=5000)
+    flickr.cache = SimpleCache(timeout=2400, max_entries=5000)
     authenticate(flickr)
 
     totals = dict()
