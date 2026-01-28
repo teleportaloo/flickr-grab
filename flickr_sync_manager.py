@@ -5,7 +5,7 @@ FlickrSyncManager class to manage syncing Flickr albums/sets to local folders.
 
 import os
 import time
-from typing import Dict, List, Set, Optional
+from typing import Dict, List, Set, Optional, Tuple
 from enum import Enum
 from termcolor import colored
 from PIL import Image
@@ -42,11 +42,32 @@ class FlickrSyncManager:
         self.flickr = flickr_api
         self.env = environment
         self.downloader = PhotoDownloader(flickr_api, environment)
+        self._current_user_id = None
+    
+    def get_current_user_id(self) -> str:
+        """
+        Get the current authenticated user's ID.
+        
+        Returns:
+            User ID (nsid) of authenticated user
+        """
+        if self._current_user_id is None:
+            try:
+                # Call flickr.test.login to get authenticated user info
+                response = self.flickr.test.login()
+                user_elem = response.find('user')
+                if user_elem is not None:
+                    self._current_user_id = user_elem.get('id', '')
+                else:
+                    self._current_user_id = ''
+            except Exception:
+                self._current_user_id = ''
+        return self._current_user_id
     
     def sync_collection(self, subfolder: str, in_season: bool, key: str,
                        walker_type: WalkerType, text_color: str, box_color: str,
                        tag_actions: Optional[Dict] = None,
-                       required_tags: Optional[List[str]] = None) -> tuple[bool, Dict]:
+                       required_tags: Optional[List[str]] = None) -> Tuple[bool, Dict]:
         """
         Sync a Flickr collection to a local folder.
         
@@ -106,7 +127,10 @@ class FlickrSyncManager:
                         tag_actions['by']
                     )
                 
-                photo = FlickrPhoto(photo_elem, owner_name)
+                # Get current user ID for validation
+                current_user_id = self.get_current_user_id()
+                
+                photo = FlickrPhoto(photo_elem, owner_name, current_user_id)
                 
                 # Progress indicator
                 if stats['count'] % 100 == 0:

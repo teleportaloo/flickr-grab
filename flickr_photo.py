@@ -5,7 +5,7 @@ FlickrPhoto class to encapsulate photo data and operations.
 
 import os
 import time
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import urllib.request
 import math
@@ -16,16 +16,18 @@ class FlickrPhoto:
     
     UNWANTED_SIZES = {"Original", "Square", "Large Square", "Thumbnail", "Unknown"}
     
-    def __init__(self, photo_element, owner_name: str = ""):
+    def __init__(self, photo_element, owner_name: str = "", current_user_id: str = ""):
         """
         Initialize from a Flickr API photo element.
         
         Args:
             photo_element: XML element from Flickr API
             owner_name: Owner name (if known)
+            current_user_id: Current authenticated user's ID (for validation)
         """
         self.attrib = photo_element.attrib
         self.owner_name = owner_name
+        self.current_user_id = current_user_id
         self._element = photo_element
     
     @property
@@ -90,20 +92,64 @@ class FlickrPhoto:
         """Get server ID."""
         return self.attrib.get('server', '')
     
+    @property
+    def owner_id(self) -> str:
+        """Get owner/user ID from photo attributes."""
+        return self.attrib.get('owner', '')
+    
+    def is_owned_by_current_user(self) -> bool:
+        """
+        Check if photo is owned by the current authenticated user.
+        
+        Returns:
+            True if photo is owned by current user
+        
+        Logic:
+        - If owner_id is present: compare with current_user_id
+        - Otherwise: assume it's from user's own sets/tags (owned by current user)
+        """
+        
+        # If owner_id is present and we know current user, compare
+        if self.owner_id and self.current_user_id:
+            return self.owner_id == self.current_user_id
+        
+        # If no owner_name and no owner_id, it's from user's own sets/tags
+        # This is the common case for photosets and tag-based collections
+        return True
+    
     def make_url(self) -> str:
         """
-        Generate Flickr photo URL.
+        Generate Flickr photo URL (direct image URL).
         
         Returns:
             URL string for the photo
         """
         return f"http://farm{self.farm}.staticflickr.com/{self.server}/{self.filename}"
     
+    def make_web_url(self, owner_id: Optional[str] = None) -> str:
+        """
+        Generate Flickr web page URL for this photo.
+        
+        Args:
+            owner_id: Optional owner ID. If not provided, uses self.owner_id
+        
+        Returns:
+            Web URL string for the photo page
+        """
+        # Use provided owner_id, or fall back to self.owner_id
+        owner = owner_id if owner_id else self.owner_id
+        
+        # If we still don't have an owner, we can't create a valid URL
+        if not owner:
+            return f"https://www.flickr.com/photo.gne?id={self.photo_id}"
+        
+        return f"https://www.flickr.com/photos/{owner}/{self.photo_id}/"
+    
     def has_tag(self, tag: str) -> bool:
         """Check if photo has a specific tag."""
         return tag in self.tags
     
-    def get_year_month(self) -> tuple[Optional[str], Optional[str]]:
+    def get_year_month(self) -> Tuple[Optional[str], Optional[str]]:
         """
         Extract year and month from date taken.
         
@@ -232,8 +278,8 @@ class FlickrPhoto:
         """
         issues = []
         
-        # Skip validation if photo has owner name (e.g., gallery/faves)
-        if self.owner_name:
+        # Skip validation if photo is not owned by current user
+        if not self.is_owned_by_current_user():
             return issues
         
         if not self.is_public and self.has_tag("public"):
