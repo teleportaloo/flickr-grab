@@ -6,10 +6,45 @@
 import flickrapi
 import os
 from down_sync_flickr_set import authenticate
-from down_sync_flickr_set import dump
-from down_sync_flickr_set import show_urls
 import sys
 from nested_json import get_dict_from_nested_json
+from flickr_photo import FlickrPhoto
+
+
+def show_urls(flickr, filenames):
+    """
+    Display Flickr URLs for a set of filenames.
+    
+    Args:
+        flickr: FlickrAPI instance
+        filenames: Set or list of filenames to look up
+    """
+    for filename in filenames:
+        try:
+            # Extract photo ID from filename (format: photoID_secret_size.jpg)
+            photo_id = filename.split('.')[0].split('_')[0]
+            
+            # Get photo info from Flickr API
+            response = flickr.photos.getInfo(photo_id=photo_id)
+            photo_elem = response.find('photo')
+            
+            if photo_elem is not None:
+                # Extract owner ID from the nested owner element
+                owner_elem = photo_elem.find('owner')
+                owner_id = owner_elem.get('nsid') if owner_elem is not None else None
+                
+                # Create FlickrPhoto object and use its methods to generate URLs
+                photo = FlickrPhoto(photo_elem)
+                web_url = photo.make_web_url(owner_id)
+                image_url = photo.make_url()
+                
+                print(f"      {filename}: {web_url}")
+                print(f"                 {image_url}")
+            else:
+                print(f"      {filename}: Could not retrieve photo info")
+        except Exception as e:
+            print(f"      {filename}: Error - {str(e)}")
+
 
 def find_dups_with_flickr(flickr_keys, env):
     flickr = flickrapi.FlickrAPI(
