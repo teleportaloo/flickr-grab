@@ -7,6 +7,92 @@ Uses the modern FlickrOAuth module for authentication.
 from flickr_oauth import FlickrOAuth
 from typing import Iterator, Dict, Any, Optional, List
 import xml.etree.ElementTree as ET
+import time
+import threading
+
+
+class RateLimiter:
+    """
+    Token bucket rate limiter for API calls.
+    Thread-safe implementation that ensures API rate limits are respected.
+    """
+    
+    def __init__(self, calls_per_second: float = 1.0, burst_size: Optional[int] = None):
+        """
+        Initialize rate limiter.
+        
+        Args:
+            calls_per_second: Maximum number of API calls per second (default: 1.0)
+            burst_size: Maximum burst size (default: 2x calls_per_second)
+        """
+        self.calls_per_second = calls_per_second
+        self.burst_size = burst_size or int(calls_per_second * 2)
+        
+        # Token bucket state
+        self.tokens = float(self.burst_size)
+        self.last_update = time.time()
+        
+        # Thread safety
+        self.lock = threading.Lock()
+        
+    def acquire(self, blocking: bool = True, timeout: Optional[float] = None) -> bool:
+        """
+        Acquire permission to make an API call.
+        
+        Args:
+            blocking: If True, wait until a token is available
+            timeout: Maximum time to wait (None = wait forever)
+        
+        Returns:
+            True if permission granted, False if timeout/non-blocking and unavailable
+        """
+        start_time = time.time()
+        
+        while True:
+            with self.lock:
+                # Refill tokens based on time elapsed
+                now = time.time()
+                elapsed = now - self.last_update
+                self.tokens = min(
+                    self.burst_size,
+                    self.tokens + elapsed * self.calls_per_second
+                )
+                self.last_update = now
+                
+                # Check if we have a token available
+                if self.tokens >= 1.0:
+                    self.tokens -= 1.0
+                    return True
+                
+                # Calculate time until next token
+                time_to_next_token = (1.0 - self.tokens) / self.calls_per_second
+            
+            # Handle non-blocking or timeout
+            if not blocking:
+                return False
+            
+            if timeout is not None:
+                if time.time() - start_time >= timeout:
+                    return False
+            
+            # Sleep until next token (with small buffer)
+            sleep_time = min(time_to_next_token, 0.1)
+            # print(f"Sleeping... {sleep_time}")
+            time.sleep(sleep_time)
+    
+    def __call__(self, func):
+        """
+        Decorator to rate limit a function.
+        
+        Usage:
+            @rate_limiter
+            def api_call():
+                ...
+        """
+        def wrapper(*args, **kwargs):
+            self.acquire()
+            return func(*args, **kwargs)
+        return wrapper
 
 
 class FlickrAPIWrapper:
@@ -14,8 +100,9 @@ class FlickrAPIWrapper:
     Wrapper providing flickrapi-compatible interface with modern OAuth.
     """
     
-    def __init__(self, api_key: str, api_secret: str, cache: bool = True, 
-                 token_cache_path: Optional[str] = None):
+    def __init__(self, api_key: str, api_secret: str, cache: bool = True,
+                 token_cache_path: Optional[str] = None,
+                 rate_limit: float = 1.0, burst_size: Optional[int] = None):
         """
         Initialize Flickr API wrapper.
         
@@ -24,9 +111,13 @@ class FlickrAPIWrapper:
             api_secret: Your Flickr API secret  
             cache: Whether to cache tokens (always True for this implementation)
             token_cache_path: Optional path to token cache file
+            rate_limit: Maximum API calls per second (default: 1.0)
+                       Flickr allows 3600 requests/hour = 1 req/sec average
+            burst_size: Maximum burst size for rate limiter (default: 2x rate_limit)
         """
         self.oauth = FlickrOAuth(api_key, api_secret, token_cache_path)
         self._api_cache = None  # Placeholder for response caching
+        self.rate_limiter = RateLimiter(calls_per_second=rate_limit, burst_size=burst_size)
         
     @property
     def cache(self):
@@ -74,6 +165,7 @@ class FlickrAPIWrapper:
                 # Likely a method call
                 def method_call(**kwargs):
                     method_name = f"flickr.{new_prefix}"
+                    self._api.rate_limiter.acquire()
                     return self._api.oauth.call_method(method_name, **kwargs)
                 return method_call
             else:
@@ -93,8 +185,8 @@ class FlickrAPIWrapper:
     
     # Walker methods for iterating through paginated results
     
-    def walk(self, user_id: str = 'me', tags: Optional[str] = None, 
-             per_page: int = 500, media: str = 'photos', 
+    def walk(self, user_id: str = 'me', tags: Optional[str] = None,
+             per_page: int = 500, media: str = 'photos',
              extras: Optional[str] = None, **kwargs) -> Iterator[ET.Element]:
         """
         Walk through all photos for a user.
@@ -127,6 +219,7 @@ class FlickrAPIWrapper:
             if extras:
                 params['extras'] = extras
             
+            self.rate_limiter.acquire()
             response = self.oauth.call_method('flickr.photos.search', **params)
             photos_elem = response.find('photos')
             
@@ -148,7 +241,7 @@ class FlickrAPIWrapper:
             
             page += 1
     
-    def walk_set(self, photoset_id: str, per_page: int = 500, 
+    def walk_set(self, photoset_id: str, per_page: int = 500,
                  media: str = 'photos', extras: Optional[str] = None,
                  **kwargs) -> Iterator[ET.Element]:
         """
@@ -178,6 +271,7 @@ class FlickrAPIWrapper:
             if extras:
                 params['extras'] = extras
             
+            self.rate_limiter.acquire()
             response = self.oauth.call_method('flickr.photosets.getPhotos', **params)
             photoset_elem = response.find('photoset')
             
@@ -199,7 +293,7 @@ class FlickrAPIWrapper:
             
             page += 1
     
-    def data_walker(self, method_func, per_page: int = 500, 
+    def data_walker(self, method_func, per_page: int = 500,
                     **kwargs) -> Iterator[ET.Element]:
         """
         Generic data walker for paginated results.
@@ -258,6 +352,7 @@ class FlickrAPIWrapper:
                 **kwargs
             }
             
+            self.rate_limiter.acquire()
             response = self.oauth.call_method(method_name, **params)
             result_elem = response.find(result_path)
             
@@ -283,14 +378,16 @@ class FlickrAPIWrapper:
     
     class Photos:
         """Photos API methods"""
-        def __init__(self, oauth: FlickrOAuth):
+        def __init__(self, oauth: FlickrOAuth, rate_limiter: RateLimiter):
             self._oauth = oauth
+            self._rate_limiter = rate_limiter
         
         def getSizes(self, photo_id: str, secret: Optional[str] = None) -> ET.Element:
             """Get available sizes for a photo."""
             params = {'photo_id': photo_id}
             if secret:
                 params['secret'] = secret
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.photos.getSizes', **params)
         
         def getInfo(self, photo_id: str, secret: Optional[str] = None) -> ET.Element:
@@ -298,69 +395,77 @@ class FlickrAPIWrapper:
             params = {'photo_id': photo_id}
             if secret:
                 params['secret'] = secret
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.photos.getInfo', **params)
         
         def search(self, user_id: str = 'me', **kwargs) -> ET.Element:
             """Search for photos."""
             params = {'user_id': user_id, **kwargs}
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.photos.search', **params)
     
     class Galleries:
         """Galleries API methods"""
-        def __init__(self, oauth: FlickrOAuth):
+        def __init__(self, oauth: FlickrOAuth, rate_limiter: RateLimiter):
             self._oauth = oauth
+            self._rate_limiter = rate_limiter
         
         def getPhotos(self, gallery_id: str, **kwargs) -> ET.Element:
             """Get photos from a gallery."""
             params = {'gallery_id': gallery_id, **kwargs}
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.galleries.getPhotos', **params)
     
     class Favorites:
         """Favorites API methods"""
-        def __init__(self, oauth: FlickrOAuth):
+        def __init__(self, oauth: FlickrOAuth, rate_limiter: RateLimiter):
             self._oauth = oauth
+            self._rate_limiter = rate_limiter
         
         def getList(self, user_id: str, **kwargs) -> ET.Element:
             """Get a user's favorites."""
             params = {'user_id': user_id, **kwargs}
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.favorites.getList', **params)
     
     class Photosets:
         """Photosets API methods"""
-        def __init__(self, oauth: FlickrOAuth):
+        def __init__(self, oauth: FlickrOAuth, rate_limiter: RateLimiter):
             self._oauth = oauth
+            self._rate_limiter = rate_limiter
         
         def getPhotos(self, photoset_id: str, **kwargs) -> ET.Element:
             """Get photos from a photoset."""
             params = {'photoset_id': photoset_id, **kwargs}
+            self._rate_limiter.acquire()
             return self._oauth.call_method('flickr.photosets.getPhotos', **params)
     
     @property
     def photos(self):
         """Access photos API methods."""
         if not hasattr(self, '_photos'):
-            self._photos = self.Photos(self.oauth)
+            self._photos = self.Photos(self.oauth, self.rate_limiter)
         return self._photos
     
     @property
     def galleries(self):
         """Access galleries API methods."""
         if not hasattr(self, '_galleries'):
-            self._galleries = self.Galleries(self.oauth)
+            self._galleries = self.Galleries(self.oauth, self.rate_limiter)
         return self._galleries
     
     @property
     def favorites(self):
         """Access favorites API methods."""
         if not hasattr(self, '_favorites'):
-            self._favorites = self.Favorites(self.oauth)
+            self._favorites = self.Favorites(self.oauth, self.rate_limiter)
         return self._favorites
     
     @property
     def photosets(self):
         """Access photosets API methods."""
         if not hasattr(self, '_photosets'):
-            self._photosets = self.Photosets(self.oauth)
+            self._photosets = self.Photosets(self.oauth, self.rate_limiter)
         return self._photosets
     
     # Compatibility methods for old flickrapi underscore style
