@@ -1,0 +1,49 @@
+{
+    "comment": "Example configuration for FlickrFrame",
+    "comment2": "Copy this file and modify it for your setup",
+    "comment3": "See NESTED_JSON.md for detailed documentation",
+    
+    "next": "secrets.json",
+    
+    "env": {
+        "NAME": "My Photo Frame",
+        "WIDTH": 1920,
+        "HEIGHT": 1080,
+        "PATH": "~/photos/frame",
+        "MARGIN": 30,
+        "FONT": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "FONT_SIZE": 20,
+        "Y_OFFSET": 46,
+        "W_BOX_MARGIN": 12,
+        "T_BOX_MARGIN": 5,
+        "B_BOX_MARGIN": 2,
+        "FORCE_CENTER": 1
+    },
+    
+    "albums": [
+        {
+            "name": "My Favorite Photos",
+            "folder": "favorites",
+            "key": "72177720123456789",
+            "type": "set",
+            "fg": "white",
+            "bg": "rgba(0,0,0,0.6)",
+            "required_tags": []
+        },
+        {
+            "name": "Holiday Photos (Seasonal)",
+            "folder": "holidays",
+            "key": "72177720987654321",
+            "type": "set",
+            "fg": "white",
+            "bg": "rgba(200,0,0,0.7)",
+            "start_day": "12/1",
+            "end_day": "12/31"
+        }
+    ],
+    
+    "tags": {
+        "prefix": ["pfx_"],
+        "year": ["yr_"]
+    }
+}
