@@ -503,9 +503,17 @@ class SimpleCache:
 
 # Example usage
 if __name__ == '__main__':
-    # Example: Replace these with your actual keys
-    API_KEY = "your_api_key_here"
-    API_SECRET = "your_api_secret_here"
+    import os
+    
+    # Example: Get credentials from environment variables
+    # NEVER hardcode your real API keys in source code!
+    API_KEY = os.environ.get('FLICKR_API_KEY', 'your_api_key_here')
+    API_SECRET = os.environ.get('FLICKR_API_SECRET', 'your_api_secret_here')
+    
+    if API_KEY == 'your_api_key_here' or API_SECRET == 'your_api_secret_here':
+        print("Error: Please set FLICKR_API_KEY and FLICKR_API_SECRET environment variables")
+        print("Or get credentials from: https://www.flickr.com/services/apps/create/")
+        exit(1)
     
     # Create API instance (matches old style)
     flickr = FlickrAPI(API_KEY, API_SECRET, cache=True)
@@ -517,14 +525,28 @@ if __name__ == '__main__':
     if not flickr.token_valid(perms='read'):
         flickr.get_request_token(oauth_callback='oob')
         authorize_url = flickr.auth_url(perms='read')
-        print(f"Visit: {authorize_url}")
-        verifier = input('Verifier code: ')
+        print(f"\nVisit this URL to authorize the application:")
+        print(f"{authorize_url}\n")
+        verifier = input('Enter the verifier code: ')
         flickr.get_access_token(verifier)
+        print("✓ Authentication successful!")
     
-    # Use API
-    result = flickr.photos.getInfo(photo_id='12345678')
-    print(result)
+    # Use API - Example: Get photo info
+    print("\nExample: Getting photo info...")
+    # Note: Replace '12345678' with a real photo ID from your account
+    try:
+        result = flickr.photos.getInfo(photo_id='12345678')
+        print(result)
+    except Exception as e:
+        print(f"Note: Example photo ID doesn't exist. Use your own photo ID. ({e})")
     
     # Walk through photos
-    for photo in flickr.walk(user_id='me', per_page=100):
-        print(photo.attrib.get('title'))
+    print("\nExample: Walking through your photos...")
+    count = 0
+    for photo in flickr.walk(user_id='me', per_page=10):
+        count += 1
+        print(f"  {count}. {photo.attrib.get('title', 'Untitled')}")
+        if count >= 10:  # Limit to first 10 for example
+            break
+    
+    print(f"\n✓ Found {count} photos")

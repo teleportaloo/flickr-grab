@@ -7,9 +7,26 @@ The Flickr API wrapper now includes automatic rate limiting to ensure you don't 
 ## Flickr API Limits
 
 According to Flickr's official documentation:
-- **3600 requests per hour** per API key
+- **3600 requests per hour** per API key (API calls)
 - This averages to **1 request per second**
 - Bursts are generally tolerated but shouldn't be relied upon
+
+### API Calls vs Image Downloads
+
+It's important to distinguish between two types of requests:
+
+1. **API Calls** (to `api.flickr.com`)
+   - Limited to 3600/hour
+   - Examples: `getSizes()`, `getInfo()`, `search()`
+   - **Always rate limited** by the wrapper
+
+2. **Image Downloads** (from `live.staticflickr.com` or CDN)
+   - Separate infrastructure (CDN)
+   - Different (likely higher) limits
+   - **Also rate limited** by default for good citizenship
+   - Can be disabled if needed
+
+The FlickrFrame wrapper rate limits **both** types by default to be respectful of Flickr's infrastructure.
 
 ## Usage
 
@@ -273,6 +290,7 @@ If rate limiting doesn't seem to apply:
 
 Rate limiting is automatically applied to:
 
+### API Calls (Always Rate Limited)
 - ✅ `flickr.photos.getInfo()`
 - ✅ `flickr.photos.getSizes()`
 - ✅ `flickr.photos.search()`
@@ -284,6 +302,36 @@ Rate limiting is automatically applied to:
 - ✅ `flickr.data_walker()` (iterator)
 - ✅ Dynamic method calls (e.g., `flickr.people.getInfo()`)
 - ✅ All other API methods accessed through the wrapper
+
+### Image Downloads (Rate Limited by Default)
+- ✅ Image downloads via `PhotoDownloader` class
+- ✅ Downloads from Flickr's CDN (live.staticflickr.com)
+- ⚙️ Can be disabled if needed (see below)
+
+### Controlling Image Download Rate Limiting
+
+Image downloads are rate limited by default, but you can control this:
+
+```python
+from photo_downloader import PhotoDownloader
+
+# Default: Image downloads ARE rate limited
+downloader = PhotoDownloader(flickr, environment)
+
+# Disable rate limiting for image downloads (faster, but less polite)
+downloader = PhotoDownloader(flickr, environment, rate_limit_downloads=False)
+```
+
+**When to disable image download rate limiting:**
+- You need maximum download speed
+- You're downloading a small number of images
+- You have permission/special arrangement with Flickr
+
+**When to keep it enabled (recommended):**
+- Bulk downloads (hundreds/thousands of images)
+- Automated/scheduled syncs
+- Being a good citizen on Flickr's network
+- Avoiding potential temporary bans
 
 ## Migration Notes
 

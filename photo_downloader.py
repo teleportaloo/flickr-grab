@@ -15,16 +15,18 @@ from counters import counter_add_to_counter, CounterType
 class PhotoDownloader:
     """Handles downloading and processing Flickr photos."""
     
-    def __init__(self, flickr_api, environment: Dict):
+    def __init__(self, flickr_api, environment: Dict, rate_limit_downloads: bool = True):
         """
         Initialize photo downloader.
         
         Args:
             flickr_api: FlickrAPI instance
             environment: Configuration environment dictionary
+            rate_limit_downloads: If True, rate limit image downloads (default: True)
         """
         self.flickr = flickr_api
         self.env = environment
+        self.rate_limit_downloads = rate_limit_downloads
         
         # Extract commonly used config
         self.screen_width = environment['WIDTH']
@@ -103,6 +105,12 @@ class PhotoDownloader:
         
         print(f" ---> Downloading {best_size.source_url}")
         print(f"      Title: {photo.title}")
+        
+        # Rate limit image downloads to be a good citizen
+        # (Note: Image CDN has different limits than API, but we still rate limit)
+        if self.rate_limit_downloads and hasattr(self.flickr, 'rate_limiter'):
+            self.flickr.rate_limiter.acquire()
+        
         urllib.request.urlretrieve(best_size.source_url, temp_file)
         
         # Scale and process image

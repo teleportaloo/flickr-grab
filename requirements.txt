@@ -1,0 +1,22 @@
+# FlickrFrame Dependencies
+
+# ===== REQUIRED DEPENDENCIES =====
+
+# Image processing (required for photo manipulation, resizing, and text overlay)
+Pillow>=9.0.0
+
+# Terminal colored output (required for sync manager and multiple sets scripts)
+termcolor>=2.0.0
+
+# ===== OPTIONAL DEPENDENCIES =====
+
+# Font discovery utility (only needed for py_fonts.py utility script)
+# This is NOT required for normal FlickrFrame operation
+# Only install if you need to list system fonts:
+# matplotlib>=3.5.0
+
+# ===== DEVELOPMENT DEPENDENCIES =====
+
+# For development/testing (optional):
+# pytest>=7.0.0
+# pytest-cov>=4.0.0

@@ -1,2 +1,63 @@
+# Python
 __pycache__/
-._*
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+
+# Flickr credentials and tokens
+oauth-tokens.json
+.flickr/
+flickr-tokens.json
+flickr_tokens.json
+tokens.json
+
+# Configuration files that might contain secrets
+config.ini
+.env
+*.key
+*.secret
+
+# User-specific files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Downloaded photos (if not meant to be committed)
+photos/
+downloads/
+sync/
+flickr_photos/
+
+# Logs
+*.log
+logs/
+
+# Test output
+.pytest_cache/
+.coverage
+htmlcov/
+
