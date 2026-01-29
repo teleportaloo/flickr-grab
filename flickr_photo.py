@@ -190,13 +190,13 @@ class FlickrPhoto:
                 if self.has_tag('approxdate'):
                     year_str = f"c{year} "
                 elif year_tags:
-                    year_str = f"{year}.{month.lstrip('0')}"
+                    year_str = f"{year}.{month.lstrip('0')} "
                     for tag, text in year_tags.items():
                         if self.has_tag(tag) and tag not in title:
                             year_str = text + " "
                             break
                 else:
-                    year_str = f"{year}.{month.lstrip('0')}"
+                    year_str = f"{year}.{month.lstrip('0')} "
         
         return year_str + title
     
