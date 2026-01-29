@@ -226,6 +226,7 @@ class FlickrPhoto:
     def updated_since_download(self, file_path: str) -> bool:
         """
         Check if photo was updated since last download.
+        Note: DOS files do not have second accuracy, so we have to be vague
         
         Args:
             file_path: Path to local file

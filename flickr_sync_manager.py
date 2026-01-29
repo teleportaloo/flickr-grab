@@ -281,13 +281,11 @@ class FlickrSyncManager:
         if int(self.env.get("force_faves", 0)) == 1 and photo.count_faves > 0:
             return "has faves"
         
-        # Check if file exists
-        if not os.path.exists(output_path):
-            return "new"
-        
-        # Check if updated
+        # Check if updated or new
         if photo.updated_since_download(output_path):
             return "updated"
+        elif not os.path.exists(output_path):
+            return "new"
         
         # Check if corrupted
         try:
