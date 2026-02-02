@@ -164,10 +164,10 @@ class PhotoDownloader:
             img = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
             scaled = True
             
-            # Force center if configured
-            if self.force_center:
-                img = resize_canvas(img, self.screen_width, self.screen_height)
-                print(f"      Centered to {self.screen_width}x{self.screen_height}")
+        # Force center if configured
+        if self.force_center:
+            img = resize_canvas(img, self.screen_width, self.screen_height)
+            print(f"      Centered to {self.screen_width}x{self.screen_height}")
         
         # Add text overlay
         self._add_text_overlay(img, photo, text_color, box_color, tag_actions)

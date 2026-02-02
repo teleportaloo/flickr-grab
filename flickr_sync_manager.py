@@ -286,15 +286,32 @@ class FlickrSyncManager:
             return "updated"
         elif not os.path.exists(output_path):
             return "new"
-        
+            
         # Check if corrupted
         try:
+            # Verify integrity (reopen since we closed it)
             im = Image.open(output_path)
             im.verify()
             im.close()
+            
         except Exception:
             print(self._fmt_important(f" ---> {output_path} corrupted"))
             return "corrupted"
+            
+            
+        # Open and get dimensions
+        im = Image.open(output_path)
+        actual_w, actual_h = im.size
+        im.close()
+            
+        # Check size mismatch (only if force_center is enabled)
+        if int(self.env.get('FORCE_CENTER', 0)) == 1:
+            expected_w = self.downloader.screen_width
+            expected_h = self.downloader.screen_height
+                
+            if actual_w != expected_w or actual_h != expected_h:
+                print(self._fmt_important(f" ---> {output_path} SIZE wrong! Expected {expected_w}x{expected_h}, got {actual_w}x{actual_h}"))
+                return "corrupted"
         
         return None
     
