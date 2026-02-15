@@ -3,7 +3,6 @@
 # Python script to find the duplicate flickr pictures in a set of folders under the root.
 # It will list the duplicates at the end
 
-import flickrapi
 import os
 from down_sync_flickr_set import authenticate
 import sys

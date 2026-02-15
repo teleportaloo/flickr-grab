@@ -13,7 +13,7 @@ termcolor>=2.0.0
 # Font discovery utility (only needed for py_fonts.py utility script)
 # This is NOT required for normal FlickrFrame operation
 # Only install if you need to list system fonts:
-# matplotlib>=3.5.0
+matplotlib>=3.5.0
 
 # ===== DEVELOPMENT DEPENDENCIES =====
 
