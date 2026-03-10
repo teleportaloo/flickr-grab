@@ -64,17 +64,10 @@ class PhotoDownloader:
             True if photo was scaled, False otherwise
         """
         # Get available sizes from Flickr
-        try:
-            sizes_response = self.flickr.photos.getSizes(
-                photo_id=photo.photo_id,
-                secret=photo.secret
-            )
-        except Exception as e:
-            print(f"!!!!! Error getting sizes: {e}, retrying...")
-            sizes_response = self.flickr.photos.getSizes(
-                photo_id=photo.photo_id,
-                secret=photo.secret
-            )
+        sizes_response = self.flickr.photos.getSizes(
+            photo_id=photo.photo_id,
+            secret=photo.secret
+        )
         
         # Parse sizes
         sizes = []
