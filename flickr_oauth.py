@@ -324,13 +324,13 @@ class FlickrOAuth:
                 error_code = err.attrib.get('code', 'unknown')
                 if error_code in self._TRANSIENT_ERROR_CODES and attempt < 9:
                     delay = min(5 * (2 ** attempt), 60)
-                    print(f"Flickr API error {error_code}: {error_msg}, retrying in {delay}s...")
+                    print(f"      Flickr API error {error_code} on {method}: {error_msg}, retrying in {delay}s...")
                     time.sleep(delay)
                     continue
                 raise Exception(f"Flickr API error {error_code}: {error_msg}")
 
             if attempt > 0:
-                print(f"Flickr API call succeeded after {attempt + 1} attempts.")
+                print(f"      Flickr API call succeeded after {attempt + 1} attempts.")
             return root
     
     def authenticate(self, perms: str = 'read'):
