@@ -294,7 +294,7 @@ class FlickrOAuth:
         if not self.oauth_token or not self.oauth_token_secret:
             raise ValueError("Not authenticated. Call authenticate() first.")
 
-        for attempt in range(4):
+        for attempt in range(10):
             # Build parameters (must be rebuilt each attempt — oauth_timestamp changes)
             params = self._make_oauth_params(include_token=True)
             params['method'] = method
@@ -322,8 +322,8 @@ class FlickrOAuth:
                 err = root.find('err')
                 error_msg = err.attrib.get('msg', 'Unknown error')
                 error_code = err.attrib.get('code', 'unknown')
-                if error_code in self._TRANSIENT_ERROR_CODES and attempt < 3:
-                    delay = 5 * (2 ** attempt)
+                if error_code in self._TRANSIENT_ERROR_CODES and attempt < 9:
+                    delay = min(5 * (2 ** attempt), 60)
                     print(f"Flickr API error {error_code}: {error_msg}, retrying in {delay}s...")
                     time.sleep(delay)
                     continue
