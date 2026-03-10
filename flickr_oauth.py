@@ -277,57 +277,61 @@ class FlickrOAuth:
         except:
             return False
     
+    # Flickr error codes that indicate a transient service issue worth retrying
+    _TRANSIENT_ERROR_CODES = {'201', '500', '502', '503', '504'}
+
     def call_method(self, method: str, **kwargs) -> ET.Element:
         """
-        Call a Flickr API method.
-        
+        Call a Flickr API method, retrying on transient service errors.
+
         Args:
             method: Flickr API method name (e.g., 'flickr.photos.getInfo')
             **kwargs: Additional parameters for the API call
-        
+
         Returns:
             XML ElementTree root element with response
         """
         if not self.oauth_token or not self.oauth_token_secret:
             raise ValueError("Not authenticated. Call authenticate() first.")
-        
-        # Build parameters
-        params = self._make_oauth_params(include_token=True)
-        params['method'] = method
-        params['api_key'] = self.api_key
-        
-        # Add extra parameters
-        for key, value in kwargs.items():
-            if value is not None:
-                params[key] = str(value)
-        
-        # Add signature
-        params['oauth_signature'] = self._generate_signature(
-            'GET', 
-            self.REST_ENDPOINT, 
-            params, 
-            self.oauth_token_secret
-        )
-        
-        # Make request
-        full_url = f"{self.REST_ENDPOINT}?{urllib.parse.urlencode(params)}"
-        
-        with urllib.request.urlopen(full_url) as response:
-            xml_data = response.read()
-        
-        # Parse XML response
-        root = ET.fromstring(xml_data)
-        
-        # print("\nMETHOD to be called " + method)
-        
-        # Check for errors
-        if root.attrib.get('stat') == 'fail':
-            err = root.find('err')
-            error_msg = err.attrib.get('msg', 'Unknown error')
-            error_code = err.attrib.get('code', 'unknown')
-            raise Exception(f"Flickr API error {error_code}: {error_msg}")
-        
-        return root
+
+        for attempt in range(4):
+            # Build parameters (must be rebuilt each attempt — oauth_timestamp changes)
+            params = self._make_oauth_params(include_token=True)
+            params['method'] = method
+            params['api_key'] = self.api_key
+
+            for key, value in kwargs.items():
+                if value is not None:
+                    params[key] = str(value)
+
+            params['oauth_signature'] = self._generate_signature(
+                'GET',
+                self.REST_ENDPOINT,
+                params,
+                self.oauth_token_secret
+            )
+
+            full_url = f"{self.REST_ENDPOINT}?{urllib.parse.urlencode(params)}"
+
+            with urllib.request.urlopen(full_url) as response:
+                xml_data = response.read()
+
+            root = ET.fromstring(xml_data)
+
+            if root.attrib.get('stat') == 'fail':
+                err = root.find('err')
+                error_msg = err.attrib.get('msg', 'Unknown error')
+                error_code = err.attrib.get('code', 'unknown')
+                if error_code in self._TRANSIENT_ERROR_CODES and attempt < 3:
+                    delay = 5 * (2 ** attempt)
+                    print(f"Flickr API error {error_code}: {error_msg}, retrying in {delay}s...")
+                    time.sleep(delay)
+                    continue
+                raise Exception(f"Flickr API error {error_code}: {error_msg}")
+
+            if attempt > 0:
+                print(f"Flickr API call succeeded after {attempt + 1} attempts.")
+            return root
     
     def authenticate(self, perms: str = 'read'):
         """
