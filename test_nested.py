@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 from nested_json import get_dict_from_nested_json
 
 print("Testing...")

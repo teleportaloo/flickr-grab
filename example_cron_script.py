@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """
 Example cron-safe Flickr script.
 Works whether run interactively or via cron, as root or regular user.

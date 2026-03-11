@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """
 Flickr API wrapper providing compatibility with flickrapi-style methods.
 Uses the modern FlickrOAuth module for authentication.

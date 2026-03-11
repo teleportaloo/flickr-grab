@@ -1,4 +1,4 @@
-#!/usr/bin/python3 
+#!/usr/bin/env python3
 """
 Legacy compatibility module for down_sync_flickr_set.
 

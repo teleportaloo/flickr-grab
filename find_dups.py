@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 # Python script to find the duplicate flickr pictures in a set of folders under the root.
 # It will list the duplicates at the end

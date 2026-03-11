@@ -1,4 +1,4 @@
-#!/usr/bin/python3 
+#!/usr/bin/env python3
 # This module is used to put counters into a dictionary, and to merge dictionaries of counters
 
 from enum import IntEnum

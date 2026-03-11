@@ -1,4 +1,4 @@
-#!/usr/bin/python3 
+#!/usr/bin/env python3
 # Used just to get fonts
 import matplotlib
 from matplotlib import font_manager

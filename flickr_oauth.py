@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """
 Modern Flickr OAuth 1.0a authentication module.
 Provides similar API to flickrapi but with up-to-date OAuth handling.

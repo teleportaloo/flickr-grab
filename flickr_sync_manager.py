@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 """
 FlickrSyncManager class to manage syncing Flickr albums/sets to local folders.
 """

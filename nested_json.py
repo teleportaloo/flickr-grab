@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
 
 # Gets JSON data that may be in nested files.
 # They are nested to allow secrets to be in a different file
