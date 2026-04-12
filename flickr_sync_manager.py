@@ -93,6 +93,7 @@ class FlickrSyncManager:
             'count': 0,
             'deleted': 0,
             'updated': 0,
+            'new': 0,
             'downloaded': 0,
             'corrupted': 0,
             'scaled': 0,
@@ -163,7 +164,9 @@ class FlickrSyncManager:
                         if scaled:
                             stats['scaled'] += 1
                         
-                        if download_reason == "updated":
+                        if download_reason == "new":
+                            stats['new'] += 1
+                        elif download_reason == "updated":
                             stats['updated'] += 1
                         elif download_reason == "corrupted":
                             stats['corrupted'] += 1
@@ -281,11 +284,11 @@ class FlickrSyncManager:
         if int(self.env.get("force_faves", 0)) == 1 and photo.count_faves > 0:
             return "has faves"
         
-        # Check if updated or new
-        if photo.updated_since_download(output_path):
-            return "updated"
-        elif not os.path.exists(output_path):
+        # Check if new or updated
+        if not os.path.exists(output_path):
             return "new"
+        elif photo.updated_since_download(output_path):
+            return "updated"
             
         # Check if corrupted
         try:
