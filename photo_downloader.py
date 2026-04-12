@@ -6,7 +6,7 @@ PhotoDownloader class to handle downloading and processing Flickr photos.
 import os
 import urllib.request
 from typing import Dict, Optional
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageColor, ImageDraw, ImageFont, ImageFilter, ImageOps
 
 from flickr_photo import FlickrPhoto, PhotoSize, PhotoSizeSelector, truncate_text, resize_canvas
 from counters import counter_add_to_counter, CounterType
@@ -41,7 +41,11 @@ class PhotoDownloader:
         self.w_box_margin = environment['W_BOX_MARGIN']
         self.t_box_margin = environment['T_BOX_MARGIN']
         self.b_box_margin = environment['B_BOX_MARGIN']
-        
+
+        # Box appearance
+        self.box_opacity = int(environment.get('BOX_OPACITY', 255))
+        self.box_blur = int(environment.get('BOX_BLUR', 0))
+
         # Initialize size selector
         self.size_selector = PhotoSizeSelector(self.screen_width, self.screen_height)
     
@@ -207,7 +211,7 @@ class PhotoDownloader:
         # Calculate position
         y_pos = actual_h - self.y_offset
         
-        # Draw background box
+        # Draw semi-transparent background box with soft edges
         bbox = canvas.textbbox((self.margin, y_pos), text, font=font)
         bbox = (
             bbox[0] - self.w_box_margin,
@@ -215,10 +219,29 @@ class PhotoDownloader:
             bbox[2] + self.w_box_margin * 2,
             bbox[3] + self.b_box_margin + self.t_box_margin
         )
-        
-        canvas.rounded_rectangle(bbox, fill=box_color, outline="gray", width=1, radius=8)
-        
-        # Draw text
+
+        # Parse box_color and apply opacity
+        try:
+            rgb = ImageColor.getrgb(box_color)
+        except ValueError:
+            rgb = (0, 0, 0)
+        rgba = rgb + (self.box_opacity,)
+
+        # Draw on transparent overlay and composite
+        overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        overlay_draw = ImageDraw.Draw(overlay)
+        overlay_draw.rounded_rectangle(bbox, fill=rgba, radius=8)
+
+        # Blur the overlay for soft edges
+        if self.box_blur > 0:
+            overlay = overlay.filter(ImageFilter.GaussianBlur(radius=self.box_blur))
+
+        # Composite onto image
+        img_rgba = img.convert("RGBA")
+        img_rgba = Image.alpha_composite(img_rgba, overlay)
+        img.paste(img_rgba.convert("RGB"))
+
+        # Draw text on final image
+        canvas = ImageDraw.Draw(img)
         canvas.text((self.margin, y_pos), text, fill=text_color, font=font)
-        
         print(f"      Text: {text}")
