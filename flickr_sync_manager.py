@@ -113,6 +113,7 @@ class FlickrSyncManager:
         
         # Process photos if in season
         if in_season:
+          for attempt in range(1, 4):
             print(self._fmt_info(f" ---> Requesting photos for {subfolder} {key} {walker_type.name}"))
             
             walker = self._get_walker(walker_type, key)
@@ -175,6 +176,14 @@ class FlickrSyncManager:
                 
                 except Exception as e:
                     print(self._fmt_important(f"!!!!! Error processing {photo.title}: {e}"))
+
+            # Retry if empty set
+            if stats['count'] == 0:
+                if attempt < 3:
+                    print(self._fmt_important(f"***** WARNING - empty set not expected, retrying ({attempt}/3)..."))
+                    time.sleep(10)
+                    continue
+            break
         else:
             print(self._fmt_warn(f" ---> Skipping {subfolder} (out of season)"))
         
@@ -188,9 +197,9 @@ class FlickrSyncManager:
             stats['needs checking'] = len(validation_failed)
             update_occurred = True
         
-        # Warn if empty set when in season
+        # Warn if empty set when in season (after retries)
         if stats['count'] == 0 and in_season:
-            print(self._fmt_important("***** WARNING - empty set not expected"))
+            print(self._fmt_important("***** WARNING - empty set after 3 attempts"))
         
         # Clean up files not in collection
         cleanup_stats = self._cleanup_folder(folder, walker_type, key, in_season, stats['count'])
