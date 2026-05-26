@@ -18,7 +18,8 @@ Usage:
 
 Requires:
     - Flickr API keys in FlickrConfig/keys.json (with write permission)
-    - Astrometry.net API key in ~/.astrometry_key
+      (get one at https://www.flickr.com/services/apps/create/apply/?) 
+    - Astrometry.net API key FlickrConfig/keys.json 
       (get one free at https://nova.astrometry.net — My Profile → API Key)
 """
 
