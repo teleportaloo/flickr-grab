@@ -332,7 +332,76 @@ class FlickrOAuth:
             if attempt > 0:
                 print(f"      Flickr API call succeeded after {attempt + 1} attempts.")
             return root
-    
+
+    def call_method_post(self, method: str, **kwargs) -> ET.Element:
+        """
+        Call a Flickr API method using POST (required for write methods).
+
+        Uses RFC 3986 percent-encoding throughout to ensure the OAuth
+        signature matches the POST body exactly.
+
+        Args:
+            method: Flickr API method name (e.g., 'flickr.photos.addTags')
+            **kwargs: Additional parameters for the API call
+
+        Returns:
+            XML ElementTree root element with response
+        """
+        if not self.oauth_token or not self.oauth_token_secret:
+            raise ValueError("Not authenticated. Call authenticate() first.")
+
+        params = self._make_oauth_params(include_token=True)
+        params['method'] = method
+        params['api_key'] = self.api_key
+
+        for key, value in kwargs.items():
+            if value is not None:
+                params[key] = str(value)
+
+        # Build signature using RFC 3986 percent-encoding (not urlencode's +)
+        sorted_params = sorted(params.items())
+        param_string = '&'.join(
+            f'{urllib.parse.quote(k, safe="")}'
+            f'={urllib.parse.quote(str(v), safe="")}'
+            for k, v in sorted_params
+        )
+        base_string = (
+            f'POST'
+            f'&{urllib.parse.quote(self.REST_ENDPOINT, safe="")}'
+            f'&{urllib.parse.quote(param_string, safe="")}'
+        )
+        signing_key = (
+            f'{urllib.parse.quote(self.api_secret, safe="")}'
+            f'&{urllib.parse.quote(self.oauth_token_secret, safe="")}'
+        )
+        sig = base64.b64encode(
+            hmac.new(signing_key.encode(), base_string.encode(),
+                     hashlib.sha1).digest()
+        ).decode()
+        params['oauth_signature'] = sig
+
+        # POST body must use the same encoding as the signature
+        post_data = '&'.join(
+            f'{urllib.parse.quote(k, safe="")}'
+            f'={urllib.parse.quote(str(v), safe="")}'
+            for k, v in params.items()
+        ).encode('utf-8')
+        req = urllib.request.Request(
+            self.REST_ENDPOINT, data=post_data,
+            headers={'Content-Type': 'application/x-www-form-urlencoded'}
+        )
+        with urllib.request.urlopen(req) as response:
+            xml_data = response.read()
+
+        root = ET.fromstring(xml_data)
+        if root.attrib.get('stat') == 'fail':
+            err = root.find('err')
+            error_msg = err.attrib.get('msg', 'Unknown error')
+            error_code = err.attrib.get('code', 'unknown')
+            raise Exception(f"Flickr API error {error_code}: {error_msg}")
+
+        return root
+
     def authenticate(self, perms: str = 'read'):
         """
         Full authentication flow. Will prompt user if tokens not cached.
