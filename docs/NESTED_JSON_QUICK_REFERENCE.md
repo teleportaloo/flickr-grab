@@ -356,4 +356,3 @@ Output:
 
 ## Full Documentation
 
-See [NESTED_JSON.md](NESTED_JSON.md) for complete documentation with advanced examples.

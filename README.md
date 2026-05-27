@@ -89,7 +89,7 @@ flickr-grab uses a nested JSON configuration system. Config files can reference 
 
 See `example_config_advanced.json` for all options including fonts, margins, seasonal albums, tag processing, and webhooks.
 
-Full configuration documentation: [docs/NESTED_JSON.md](docs/NESTED_JSON.md)
+Full configuration documentation: [docs/NESTED_JSON_QUICK_REFERENCE.md](docs/NESTED_JSON_QUICK_REFERENCE.md)
 
 ### Collection types
 
@@ -128,11 +128,9 @@ For root cron jobs or system-wide setups, see [docs/CRON_AND_ROOT_SETUP.md](docs
 
 ## Documentation
 
-- [Nested JSON Configuration](docs/NESTED_JSON.md) — full config system guide
-- [Nested JSON Quick Reference](docs/NESTED_JSON_QUICK_REFERENCE.md)
+- [Nested JSON Configuration](docs/NESTED_JSON_QUICK_REFERENCE.md) — config system guide
 - [Cron and Root Setup](docs/CRON_AND_ROOT_SETUP.md)
 - [Quick Root Setup](docs/QUICK_ROOT_SETUP.md)
-- [Rate Limiting](docs/RATE_LIMITING.md)
 - [Dependencies](docs/DEPENDENCIES.md)
 
 ## Dependencies
