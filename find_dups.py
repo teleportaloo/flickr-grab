@@ -47,8 +47,8 @@ def show_urls(flickr, filenames):
 
 def find_dups_with_flickr(flickr_keys, env):
     flickr = flickrapi.FlickrAPI(
-            flickr_keys['FLICKR_KEY'], 
-            flickr_keys['FLICKR_SECRET'], 
+            flickr_keys.get('flickr_key', flickr_keys.get('FLICKR_KEY')),
+            flickr_keys.get('flickr_secret', flickr_keys.get('FLICKR_SECRET')),
             cache=True)
     flickr.cache = flickrapi.SimpleCache(timeout=800, max_entries=500)
     authenticate(flickr)
@@ -67,7 +67,7 @@ def find_dups_with_response(flickr, env):
     
 
 def find_dups(flickr, env):
-    local_path = os.path.expanduser(env['PATH'] + '/') 
+    local_path = os.path.expanduser(env.get('path', env.get('PATH')) + '/')
     folders = os.listdir(local_path)
     set_of_dups = set() 
     check_folder = folders.pop(0)
