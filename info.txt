@@ -1,9 +1,0 @@
-# Dependencies
-python3 -m pip install pillow
-python3 -m pip install termcolor
-
-# to print fonts
-python3 -m pip install matplotlib
-
-
-
