@@ -105,7 +105,8 @@ class FlickrSyncManager:
         update_occurred = False
         
         # Create folder
-        folder = os.path.expanduser(os.path.join(self.env['PATH'], subfolder))
+        folder = os.path.expanduser(os.path.join(
+            self.env.get('path', self.env.get('PATH')), subfolder))
         if not os.path.exists(folder):
             os.makedirs(folder)
         
@@ -317,7 +318,7 @@ class FlickrSyncManager:
         im.close()
             
         # Check size mismatch (only if force_center is enabled)
-        if int(self.env.get('FORCE_CENTER', 0)) == 1:
+        if int(self.env.get('force_center', self.env.get('FORCE_CENTER', 0))) == 1:
             expected_w = self.downloader.screen_width
             expected_h = self.downloader.screen_height
                 

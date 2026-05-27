@@ -11,7 +11,7 @@ Your Flickr API wrapper now includes **automatic rate limiting** to prevent exce
 No changes needed! Rate limiting is automatic with safe defaults:
 
 ```python
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Automatically rate limited at 1 call/second
 flickr = FlickrAPI(API_KEY, API_SECRET)

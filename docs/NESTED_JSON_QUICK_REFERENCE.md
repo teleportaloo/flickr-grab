@@ -158,7 +158,7 @@ main.json ──┐
 
 ```bash
 # Sync with configuration file
-python3 multiple_flickr_sets.py my_config.json
+python3 flickr_grab.py my_config.json
 
 # Find duplicates
 python3 find_dups.py my_config.json
@@ -308,7 +308,7 @@ photo-frame/
 ### sync.sh
 ```bash
 #!/bin/bash
-python3 multiple_flickr_sets.py configs/main.json
+python3 flickr_grab.py configs/main.json
 ```
 
 ## Seasonal Albums

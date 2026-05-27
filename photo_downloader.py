@@ -12,6 +12,36 @@ from flickr_photo import FlickrPhoto, PhotoSize, PhotoSizeSelector, truncate_tex
 from counters import counter_add_to_counter, CounterType
 
 
+def _find_font(name):
+    """Search common system font directories for a font by name.
+
+    Args:
+        name: Font name (e.g. "DejaVu Sans", "Helvetica")
+
+    Returns:
+        Full path to matching .ttf/.otf file, or None if not found.
+    """
+    search_dirs = [
+        '/usr/share/fonts/',
+        '/usr/local/share/fonts/',
+        '/System/Library/Fonts/',
+        '/Library/Fonts/',
+        os.path.expanduser('~/Library/Fonts/'),
+        'C:\\Windows\\Fonts\\',
+    ]
+    name_lower = name.lower().replace(' ', '')
+    for font_dir in search_dirs:
+        if not os.path.isdir(font_dir):
+            continue
+        for dirpath, _, filenames in os.walk(font_dir):
+            for fn in filenames:
+                if fn.lower().endswith(('.ttf', '.otf')):
+                    base = os.path.splitext(fn)[0].lower().replace(' ', '')
+                    if name_lower in base or base in name_lower:
+                        return os.path.join(dirpath, fn)
+    return None
+
+
 class PhotoDownloader:
     """Handles downloading and processing Flickr photos."""
     
@@ -28,23 +58,23 @@ class PhotoDownloader:
         self.env = environment
         self.rate_limit_downloads = rate_limit_downloads
         
-        # Extract commonly used config
-        self.screen_width = environment['WIDTH']
-        self.screen_height = environment['HEIGHT']
-        self.margin = environment['MARGIN']
-        self.font_path = environment['FONT']
-        self.font_size = environment['FONT_SIZE']
-        self.force_center = int(environment.get('FORCE_CENTER', 0))
-        self.y_offset = environment.get('Y_OFFSET', 46)
-        
+        # Extract commonly used config (lowercase keys, with defaults)
+        self.screen_width = environment.get('width', environment.get('WIDTH'))
+        self.screen_height = environment.get('height', environment.get('HEIGHT'))
+        self.margin = environment.get('margin', environment.get('MARGIN', 30))
+        self.font_path = environment.get('font', environment.get('FONT', ''))
+        self.font_size = environment.get('font_size', environment.get('FONT_SIZE', 20))
+        self.force_center = int(environment.get('force_center', environment.get('FORCE_CENTER', 0)))
+        self.y_offset = environment.get('y_offset', environment.get('Y_OFFSET', 46))
+
         # Text box margins
-        self.w_box_margin = environment['W_BOX_MARGIN']
-        self.t_box_margin = environment['T_BOX_MARGIN']
-        self.b_box_margin = environment['B_BOX_MARGIN']
+        self.w_box_margin = environment.get('w_box_margin', environment.get('W_BOX_MARGIN', 12))
+        self.t_box_margin = environment.get('t_box_margin', environment.get('T_BOX_MARGIN', 5))
+        self.b_box_margin = environment.get('b_box_margin', environment.get('B_BOX_MARGIN', 2))
 
         # Box appearance
-        self.box_opacity = int(environment.get('BOX_OPACITY', 255))
-        self.box_blur = int(environment.get('BOX_BLUR', 0))
+        self.box_opacity = int(environment.get('box_opacity', environment.get('BOX_OPACITY', 255)))
+        self.box_blur = int(environment.get('box_blur', environment.get('BOX_BLUR', 0)))
 
         # Initialize size selector
         self.size_selector = PhotoSizeSelector(self.screen_width, self.screen_height)
@@ -188,7 +218,13 @@ class PhotoDownloader:
             tag_actions: Optional tag actions for title modification
         """
         canvas = ImageDraw.Draw(img)
-        font = ImageFont.truetype(self.font_path, self.font_size)
+        if self.font_path:
+            font_path = self.font_path
+            if os.sep not in font_path and '/' not in font_path:
+                font_path = _find_font(font_path) or font_path
+            font = ImageFont.truetype(font_path, self.font_size)
+        else:
+            font = ImageFont.load_default()
         
         actual_w, actual_h = img.size
         

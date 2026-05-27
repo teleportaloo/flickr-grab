@@ -31,7 +31,7 @@ This will:
 
 ```python
 #!/usr/bin/python3
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Use explicit system-wide path
 flickr = FlickrAPI(
@@ -72,7 +72,7 @@ sudo python3 setup_flickr_auth.py \
 ```python
 #!/usr/bin/python3
 import os
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Will use FLICKR_TOKEN_CACHE environment variable if set
 flickr = FlickrAPI(
@@ -105,7 +105,7 @@ sudo python3 setup_flickr_auth.py --api-key YOUR_KEY --api-secret YOUR_SECRET
 
 ```python
 #!/usr/bin/python3
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Uses /root/.flickr/oauth-tokens.json when run as root
 flickr = FlickrAPI(api_key="YOUR_KEY", api_secret="YOUR_SECRET")
@@ -161,7 +161,7 @@ Daily Flickr photo sync - designed for cron.
 import sys
 import logging
 from datetime import datetime
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Setup logging
 logging.basicConfig(

@@ -19,7 +19,7 @@ sudo python3 setup_flickr_auth.py --system
 
 ```python
 #!/usr/bin/python3
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Specify system-wide token location
 flickr = FlickrAPI(
@@ -66,7 +66,7 @@ sudo python3 setup_flickr_auth.py --token-path /opt/flickr-tokens.json
 ```python
 #!/usr/bin/python3
 import os
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Will check FLICKR_TOKEN_CACHE environment variable
 flickr = FlickrAPI(

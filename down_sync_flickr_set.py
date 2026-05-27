@@ -36,12 +36,8 @@ __all__ = [
 
 # Command-line interface (if run directly)
 if __name__ == '__main__':
-    print("This module has been refactored to use class-based architecture.")
-    print("Main functionality is now in:")
-    print("  - flickr_photo.py: FlickrPhoto class")
-    print("  - photo_downloader.py: PhotoDownloader class")
-    print("  - flickr_sync_manager.py: FlickrSyncManager class")
-    print("\nFor backward compatibility, use flickr_down_sync() function.")
-    print("Or use the new FlickrSyncManager.sync_collection() method directly.")
+    print("This module is a legacy compatibility wrapper.")
+    print("Use flickr_grab.py instead:")
+    print("  python3 flickr_grab.py <config_file>")
     sys.exit(1)
 

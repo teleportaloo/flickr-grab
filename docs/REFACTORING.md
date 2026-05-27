@@ -149,7 +149,7 @@ scaled = downloader.download_and_process(
 - `down_sync_flickr_set.py` now imports from new modules
 
 ### Phase 2: Optional
-- Update `multiple_flickr_sets.py` to use new classes directly
+- Update `flickr_grab.py` to use new classes directly
 - Remove compatibility layer once all code migrated
 - Add unit tests for each class
 
@@ -172,9 +172,9 @@ scaled = downloader.download_and_process(
 - `down_sync_flickr_set.py` - Now a thin compatibility wrapper
 
 ### Unchanged:
-- `flickr_api_wrapper.py` - Already well-structured
+- `flickr_oauth.py` - Already well-structured
 - `counters.py` - Simple utility module
-- `multiple_flickr_sets.py` - Can be updated to use new classes
+- `flickr_grab.py` - Can be updated to use new classes
 
 ## Best Practices Applied
 
@@ -213,7 +213,7 @@ def test_flickr_photo_untitled():
 ## Next Steps
 
 1. **Test the refactored code** with your existing configuration
-2. **Update `multiple_flickr_sets.py`** to use `FlickrSyncManager` directly
+2. **Update `flickr_grab.py`** to use `FlickrSyncManager` directly
 3. **Add unit tests** for critical functionality
 4. **Consider adding type checking** with mypy
 5. **Add logging** instead of print statements for production use

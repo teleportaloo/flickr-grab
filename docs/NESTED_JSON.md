@@ -179,7 +179,7 @@ Many FlickrFrame scripts accept a configuration file as the first argument:
 
 ```bash
 # Sync multiple photosets
-python3 multiple_flickr_sets.py main_config.json
+python3 flickr_grab.py main_config.json
 
 # Find duplicates
 python3 find_dups.py main_config.json
@@ -436,10 +436,10 @@ configs/
 **Usage:**
 ```bash
 # Sync living room frame
-python3 multiple_flickr_sets.py configs/living_room.json
+python3 flickr_grab.py configs/living_room.json
 
 # Sync bedroom frame
-python3 multiple_flickr_sets.py configs/bedroom.json
+python3 flickr_grab.py configs/bedroom.json
 ```
 
 ### Pattern 2: Override Chain
@@ -923,7 +923,7 @@ photo-frame/
 ```bash
 #!/bin/bash
 cd /home/user/photo-frame
-python3 multiple_flickr_sets.py configs/main.json >> logs/sync.log 2>&1
+python3 flickr_grab.py configs/main.json >> logs/sync.log 2>&1
 ```
 
 **Add to crontab:**

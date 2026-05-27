@@ -35,7 +35,7 @@ The FlickrFrame wrapper rate limits **both** types by default to be respectful o
 The wrapper automatically applies rate limiting with sensible defaults:
 
 ```python
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 
 # Default: 1 call/second, burst size of 2
 flickr = FlickrAPI(API_KEY, API_SECRET)
@@ -113,7 +113,7 @@ Time    Tokens  Action
 You can also use the `RateLimiter` class independently:
 
 ```python
-from flickr_api_wrapper import RateLimiter
+from flickr_oauth import RateLimiter
 
 # Create a rate limiter
 limiter = RateLimiter(calls_per_second=1.0, burst_size=2)
@@ -138,7 +138,7 @@ else:
 ### As a Decorator
 
 ```python
-from flickr_api_wrapper import RateLimiter
+from flickr_oauth import RateLimiter
 
 limiter = RateLimiter(calls_per_second=1.0)
 

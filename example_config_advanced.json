@@ -1,0 +1,74 @@
+{
+    "comment": "Advanced flickr-grab configuration showing all options.",
+    "comment2": "See docs/NESTED_JSON.md for full documentation on the nested config system.",
+
+    "next": "secrets.json",
+
+    "env": {
+        "name": "Living Room Frame",
+        "width": 1920,
+        "height": 1080,
+        "path": "~/photos/frame",
+        "margin": 30,
+        "font": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "font_size": 20,
+        "y_offset": 46,
+        "w_box_margin": 12,
+        "t_box_margin": 5,
+        "b_box_margin": 2,
+        "box_opacity": 160,
+        "box_blur": 3,
+        "force_center": 1
+    },
+
+    "albums": [
+        {
+            "name": "Family Photos",
+            "folder": "family",
+            "key": "72177720123456789",
+            "type": "set",
+            "text_color": "#FFFFFF",
+            "box_color": "#000000",
+            "url": "https://flickr.com/photos/you/albums/72177720123456789/",
+            "required_tags": []
+        },
+        {
+            "name": "Christmas",
+            "folder": "xmas",
+            "key": "72177720987654321",
+            "type": "set",
+            "text_color": "#EE4B2B",
+            "box_color": "#097969",
+            "start_day": "12/1",
+            "end_day": "1/6"
+        },
+        {
+            "name": "My Favourites",
+            "folder": "faves",
+            "key": "YOUR_USER_ID",
+            "type": "faves",
+            "text_color": "#FFFFFF",
+            "box_color": "#331066"
+        }
+    ],
+
+    "tags": {
+        "prefix": {
+            "kenscan": "Scan: "
+        },
+        "by": {
+            "byken": "Ken",
+            "byclaire": "Claire",
+            "default": "Andy"
+        },
+        "year": {
+            "1980s": "c1980s",
+            "1970s": "c1970s",
+            "1990s": "c1990s"
+        }
+    },
+
+    "hook": {
+        "webhook": "https://your-webhook-url/here"
+    }
+}

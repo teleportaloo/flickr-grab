@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Multiple Flickr Sets Synchronization Tool
+flickr-grab: Incremental Flickr photo downloader.
 
-Downloads multiple Flickr albums/sets and checks for duplicates across collections.
-Supports seasonal albums and provides comprehensive statistics and reporting.
+Downloads photos from Flickr albums, galleries, and favourites. Supports
+seasonal albums, text overlay, duplicate detection, and photo processing.
 """
 
 import sys
@@ -161,17 +161,17 @@ class ConfigLoader:
         self.tags = get_dict_from_nested_json(self.config_path, 'tags')
         
         hookdict = get_dict_from_nested_json(self.config_path, 'hook')
-        self.webhook = hookdict.get("WEBHOOK")
+        self.webhook = hookdict.get("webhook", hookdict.get("WEBHOOK")) if hookdict else ""
         
         self._print_config_info()
     
     def _print_config_info(self) -> None:
         """Print basic configuration information."""
-        name = self.env.get('NAME', 'Unnamed')
+        name = self.env.get('name', self.env.get('NAME', 'Unnamed'))
         cprint(f"----- Name: {name}", "blue")
-        
-        width = self.env.get("WIDTH", "unknown")
-        height = self.env.get("HEIGHT", "unknown")
+
+        width = self.env.get("width", self.env.get("WIDTH", "unknown"))
+        height = self.env.get("height", self.env.get("HEIGHT", "unknown"))
         cprint(f"----- Screen size {width}x{height}", "cyan")
 
 
@@ -183,8 +183,8 @@ class AlbumConfig:
         self.folder: str = album_dict['folder']
         self.key: str = album_dict['key']
         self.type: str = album_dict['type']
-        self.text_color: str = album_dict['fg']
-        self.box_color: str = album_dict['bg']
+        self.text_color: str = album_dict.get('text_color', album_dict.get('fg', '#FFFFFF'))
+        self.box_color: str = album_dict.get('box_color', album_dict.get('bg', '#000000'))
         self.required_tags: List[str] = album_dict.get('required_tags', [])
         self.start_day: Optional[str] = album_dict.get('start_day')
         self.end_day: Optional[str] = album_dict.get('end_day')
@@ -214,8 +214,8 @@ class FlickrSyncOrchestrator:
     def _init_flickr_api(self) -> FlickrAPI:
         """Initialize and authenticate Flickr API."""
         flickr = FlickrAPI(
-            self.config.flickr_keys["FLICKR_KEY"],
-            self.config.flickr_keys["FLICKR_SECRET"],
+            self.config.flickr_keys.get("flickr_key", self.config.flickr_keys.get("FLICKR_KEY")),
+            self.config.flickr_keys.get("flickr_secret", self.config.flickr_keys.get("FLICKR_SECRET")),
             cache=True
         )
         authenticate(flickr)
@@ -271,7 +271,7 @@ class FlickrSyncOrchestrator:
 def main():
     """Main entry point for the application."""
     if len(sys.argv) < 2:
-        cprint("Usage: multiple_flickr_sets.py <config_file>", "red")
+        cprint("Usage: flickr_grab.py <config_file>", "red")
         sys.exit(1)
     
     # Load configuration

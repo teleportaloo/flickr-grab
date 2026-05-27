@@ -89,7 +89,7 @@ FlickrFrame uses termcolor to provide color-coded console output:
   colored(text, "yellow") # Warnings
   ```
 
-- **`multiple_flickr_sets.py`** - Multi-set sync with colored output
+- **`flickr_grab.py`** - Multi-set sync with colored output
   ```python
   from termcolor import colored, cprint
   
@@ -207,7 +207,7 @@ If you only need the OAuth and API wrapper (no image processing):
 
 You can use just the core modules:
 - `flickr_oauth.py`
-- `flickr_api_wrapper.py`
+- `flickr_oauth.py`
 
 These have **zero external dependencies** and work with Python stdlib only.
 

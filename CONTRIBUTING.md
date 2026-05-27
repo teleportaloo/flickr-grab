@@ -24,7 +24,7 @@ FlickrFrame has no external dependencies! You can start developing immediately:
 python3 -m pytest  # If you add tests
 
 # Or run the scripts directly
-python3 flickr_api_wrapper.py
+python3 flickr_oauth.py
 ```
 
 ### Getting Test Credentials
