@@ -26,8 +26,8 @@ from pathlib import Path
 try:
     from flickr_oauth import FlickrOAuth
 except ImportError:
-    print("Error: Could not import flickr_oauth module.")
-    print("Make sure flickr_oauth.py is in the same directory.")
+    print("Error: Could not import flickr_oauth package.")
+    print("Install it: pip install git+https://github.com/teleportaloo/flickr-oauth.git")
     sys.exit(1)
 
 

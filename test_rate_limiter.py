@@ -4,7 +4,7 @@ Test script to demonstrate the rate limiter functionality.
 """
 
 import time
-from flickr_api_wrapper import RateLimiter
+from flickr_oauth import RateLimiter
 
 
 def test_rate_limiter():

@@ -10,7 +10,7 @@ This module now uses the refactored class-based architecture:
 The original functions are maintained for backward compatibility.
 """
 
-from flickr_api_wrapper import FlickrAPI
+from flickr_oauth import FlickrAPI
 from flickr_sync_manager import (
     FlickrSyncManager, 
     WalkerType, 

@@ -2,6 +2,9 @@
 
 # ===== REQUIRED DEPENDENCIES =====
 
+# Flickr OAuth 1.0a authentication and API wrapper
+flickr-oauth @ git+https://github.com/teleportaloo/flickr-oauth.git
+
 # Image processing (required for photo manipulation, resizing, and text overlay)
 Pillow>=9.0.0
 

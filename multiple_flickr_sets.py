@@ -10,7 +10,7 @@ import sys
 from datetime import date
 from typing import Dict, List, Optional
 
-from flickr_api_wrapper import FlickrAPI, SimpleCache
+from flickr_oauth import FlickrAPI
 from flickr_sync_manager import FlickrSyncManager, authenticate, get_walker_type
 from find_dups import find_dups_with_response
 from hook import hook
@@ -218,7 +218,6 @@ class FlickrSyncOrchestrator:
             self.config.flickr_keys["FLICKR_SECRET"],
             cache=True
         )
-        flickr.cache = SimpleCache(timeout=2400, max_entries=5000)
         authenticate(flickr)
         return flickr
     

@@ -35,10 +35,10 @@ logger = logging.getLogger(__name__)
 
 # Import Flickr modules
 try:
-    from flickr_api_wrapper import FlickrAPI
+    from flickr_oauth import FlickrAPI
 except ImportError as e:
     logger.error(f"Failed to import Flickr modules: {e}")
-    logger.error("Make sure flickr_api_wrapper.py and flickr_oauth.py are in PYTHONPATH")
+    logger.error("Make sure flickr-oauth is installed: pip install git+https://github.com/teleportaloo/flickr-oauth.git")
     sys.exit(1)
 
 
